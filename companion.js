@@ -1,4 +1,4 @@
-﻿// Timings use the painted poses of each rig, with a longer hold on relaxed poses.
+// Timings use the painted poses of each rig, with a longer hold on relaxed poses.
 Object.assign(castClips,{
  sniff:[[1,470],[4,240],[0,120]],
  stretch:[[4,420],[1,570],[4,190],[0,150]],
@@ -17,6 +17,8 @@ Object.assign(leafClips,{
 function homeCompanion(el){
  const img=el.querySelector('.painted'),field=el.parentNode
  const egg=Number(img.dataset.rank)===0
+ const walker=egg?null:gardenWalk(el,img)
+ let walkNext=true
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const bubble=el.querySelector('.bubble'),original=bubble?.textContent
  const poses=['sniff','paw','stretch','paw']
@@ -44,13 +46,19 @@ function homeCompanion(el){
   timer=setTimeout(()=>{
    if(!active())return
    if(pointer===null&&!document.hidden&&!document.querySelector('dialog[open]')&&!reduced.matches){
+    if(walker&&walkNext){
+     walkNext=false
+     walker.start(()=>schedule(650))
+     return
+    }
+    walkNext=true
     const pose=poses[phase++%poses.length]
     if(!egg)leafPose(el,pose)
     if(egg)sway(5,2,-2,940)
     else if(pose==='paw')sway(-2,-5,-img.clientHeight*.052,1020)
     else sway(2.3,4,2,pose==='stretch'?1600:1140)
    }
-   schedule(4300+Math.random()*3200)
+   schedule(egg?5200:2300+Math.random()*1800)
   },delay)
  }
  function heart(x,y,i){
@@ -73,6 +81,8 @@ function homeCompanion(el){
  function petAt(x,y,direction){
   const now=performance.now()
   if(!active()||now-last<145)return
+  walker?.stop()
+  walkNext=true
   const fresh=now-last>1450
   combo=fresh?1:combo+1
   last=now
@@ -122,10 +132,11 @@ function homeCompanion(el){
   }
  }
  el.stopCompanion=()=>{
+  walker?.stop(true)
   stopped=true;clearTimeout(timer);clearTimeout(reset);anim?.cancel()
   cancelAnimationFrame(img.pending)
   img.style.cursor='default';img.tabIndex=-1;img.style.touchAction='auto'
   if(bubble)bubble.textContent=original
  }
- schedule(2600)
+ schedule(egg?2600:1850)
 }
