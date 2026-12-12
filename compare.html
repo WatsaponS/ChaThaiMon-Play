@@ -1,5 +1,5 @@
 <!doctype html><html lang="th"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ChaThaiMon • สมุดภาพเคลื่อนไหว</title>
-<link rel=stylesheet href="action.css"><link rel=icon href="art/crest.webp">
+<link rel=stylesheet href="action.css"><link rel=stylesheet href="inspect-maine.css"><link rel=icon href="art/crest.webp">
 <style>
 main{width:min(1120px,96%);margin:auto;text-align:center}
 header{justify-content:space-between}
@@ -42,10 +42,12 @@ select,.pager button,.buttons button{padding:6px 9px;font-size:14px}
 <small>แตะภาพเพื่อลูบ · ใช้ลูกศรซ้ายขวาเพื่อเปลี่ยนร่าง · ภาพเดิมใช้ท่าที่ใกล้เคียงที่สุด</small>
 <p><a href="index.html">กลับเกมหลัก</a></p>
 </main>
-<script src="roster-data.js"></script><script src="leaf.js?v=3"></script><script src="garden-walk.js"></script><script src="registration.js?v=1"></script><script src="painted.js?v=7"></script>
+<script src="inspect-maine.js"></script><script src="roster-data.js"></script><script src="paint/maine/clips.js"></script><script src="maine.js"></script><script src="leaf.js?v=8"></script><script src="garden-walk.js"></script><script src="registration.js?v=1"></script><script src="painted.js?v=8"></script>
 <script>
 const by=id=>document.getElementById(id)
 const options={walk:'เดิน',run:'วิ่ง',idle:'ยืนนิ่ง',pet:'ลูบหัว',happy:'ดีใจ',attack:'โจมตี',special:'ท่าพิเศษ',evolve:'วิวัฒนาการ'}
+const extra={eat:'กินอาหาร',sleep:'หลับ',guard:'ป้องกัน',hit:'โดนโจมตี'}
+Object.assign(options,extra)
 const params=new URLSearchParams(location.search)
 let saved={}
 try{saved=JSON.parse(localStorage.getItem('chaiGalleryV1'))||{}}catch{}
@@ -89,12 +91,15 @@ by('solo').onclick=()=>{
  by('solo').textContent=single?'เทียบภาพเดิม':'ขยายภาพใหม่';show()
 }
 document.onkeydown=e=>{
- if(e.target.tagName==='SELECT')return
+ if(['SELECT','INPUT'].includes(e.target.tagName))return
  if(['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowRight'?1:-1)
 }
 async function show(){
  const id=++generation
  dispose();clearTimeout(timeout)
+ const proof=maine.main(i,r)
+ if(!proof&&Object.hasOwn(extra,key))key='idle'
+ for(const b of by('moves').children)if(Object.hasOwn(extra,b.dataset.key))b.style.display=proof?'':'none'
  by('title').textContent=cats[i][0]+' · '+forms[i][r]
  by('breed').value=i;by('rank').value=r
  by('tryGame').href='index.html?watercolor&chai&breed='+i+'&rank='+r
@@ -104,6 +109,11 @@ async function show(){
  const selection={breed:i,rank:r,move:key}
  try{localStorage.setItem('chaiGalleryV1',JSON.stringify(selection))}catch{}
  try{history.replaceState(null,'','?'+new URLSearchParams(selection))}catch{}
+ if(proof){
+  by('label').textContent='กำลังโหลดภาพ…'
+  dispose=inspectMaine(key,()=>{if(generation===id)queue()})
+  return
+ }
  const pair=by('pair')
  pair.innerHTML=['เดิม · 6acb3b6','ใหม่ · สีน้ำรายเฟรม'].map(title=>'<article><h2>'+title+'</h2><div class=field><div class=pet style="left:50%"><img class=painted data-breed="'+i+'" data-rank="'+r+'" src="'+castPath(i,r,0)+'" alt="'+cats[i][0]+'"></div></div></article>').join('')
  const [a,b]=pair.querySelectorAll('.pet')

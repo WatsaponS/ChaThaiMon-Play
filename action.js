@@ -43,7 +43,7 @@ async function care(k,meal){
  let [img,name,f,e,j]=foods[meal??0]
  if(!k){
   say(cat,name+' หอมจัง!')
-  const reach=useLeaf(data.id,p.rank)?.46:[0,.31,.355,.392,.414,.436][p.rank]
+  const reach=useLeaf(data.id,p.rank)?.41:[0,.31,.355,.392,.414,.436][p.rank]
   field.style.setProperty('--reach',String(reach))
   sound('dish');prop('dish','dish')
   const food=prop(img,'food')

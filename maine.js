@@ -1,0 +1,141 @@
+﻿// Identity-locked whole cels. Every pose, including the first frame on page
+// load, comes from the same manifest. No roster scales or canvas deformation.
+const maine=(()=>{
+ const {clips}=maineData
+ const cache=new Map()
+ const owners=new WeakMap()
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const src=id=>'paint/maine/'+id+'.webp'
+ const main=(i,r)=>+i===3&&+r===3
+ const nameOf=name=>clips[name]?name:'idle'
+ function load(id){
+  if(!cache.has(id)){
+   const im=new Image()
+   im.src=src(id)
+   if(cache.size>=32)cache.delete(cache.keys().next().value)
+   cache.set(id,im.decode().then(()=>im).catch(()=>{cache.delete(id);return null}))
+  }
+  return cache.get(id)
+ }
+ function prepare(key){
+  return Promise.all([...new Set(clips[nameOf(key)].frames)].map(load))
+ }
+ function cancel(img){
+  const owner=owners.get(img)
+  if(owner){cancelAnimationFrame(owner.raf);owners.delete(img);}
+ }
+ function put(img,id,index,key){
+  if(img.dataset.drawing!==id||img.getAttribute('src')!==src(id)){
+   img.src=src(id);img.dataset.drawing=id
+  }
+  img.dataset.frame=index;img.dataset.clip=key
+ }
+ function perform(img,key,options={}){
+  cancel(img)
+  const clip=options.clip||clips[nameOf(key)]
+  const job={}
+  owners.set(img,job)
+  img.style.animation='none'
+  img.style.opacity=''
+  const live=()=>owners.get(img)===job&&img.isConnected
+  const finish=()=>{
+   if(owners.get(img)!==job)return
+   owners.delete(img)
+   options.done?.()
+  }
+  const begin=()=>{
+   if(!live())return finish()
+   options.onReady?.()
+   let last=performance.now(),clock=0,frame=-1
+   const length=clip.frames.length
+   function tick(now){
+    if(!live())return finish()
+    if(!document.hidden&&(!options.garden||!document.querySelector('dialog[open]')))clock+=Math.max(0,Math.min(now-last,100))
+    last=Math.max(now,last)
+    const time=clock*clip.fps/1000
+    const loop=options.loop
+    if(!loop&&time>=length){
+     put(img,clip.frames.at(-1),length-1,key)
+     options.advance?.(1)
+     finish();return
+    }
+    const t=loop&&key==='idle'?time%36:time
+    const f=reduced.matches?(loop?0:length-1):t>=length?0:Math.floor(t)
+    if(f!==frame){
+     put(img,clip.frames[f],f,key)
+     frame=f
+    }
+    options.advance?.(time/length)
+    if(reduced.matches){if(!loop)finish();return}
+    job.raf=requestAnimationFrame(tick)
+   }
+   tick(last)
+  }
+  const ready=options.clip?Promise.all([...new Set(clip.frames)].map(load)):prepare(key)
+  ready.then(list=>list.every(Boolean)?begin():finish())
+ }
+ function actor(el,img){
+  const field=el.parentNode
+  const inBattle=field.classList.contains('fight')
+  let next='walk',dead=false,pos=.5
+  const margin=()=>Math.min(.5,(Math.max(img.clientWidth*.59,el.querySelector('.bubble')?94:0)+9)/Math.max(1,field.clientWidth))
+  function place(p){
+   const bound=margin()
+   pos=Math.max(bound,Math.min(1-bound,p))
+   el.style.left=pos*100+'%'
+  }
+  const resize=!inBattle&&new ResizeObserver(()=>{
+   if(el.isConnected)place(pos)
+   else resize.disconnect()
+  })
+  if(resize)resize.observe(field)
+  function rest(){if(!dead&&el.isConnected)perform(img,'idle',{loop:true,garden:!inBattle})}
+  function play(name,done){
+   if(dead)return
+   if(name!=='walk'&&name!=='run'){perform(img,name,{done});return}
+   const width=field.clientWidth,unit=Math.min(img.clientWidth,img.clientHeight)
+   const clip=clips[name]
+   const gap=margin()
+   const dir=pos>.5?-1:pos<.5?1:-1
+   const room=Math.abs((dir>0?1-gap:gap)-pos)*width
+   const stride=unit*clip.stride
+   if(!stride||reduced.matches||room<unit*.09){done?.();return}
+   // Finish on a footfall. A narrow garden can fit a single step rather
+   // than playing a long sequence in place. Each run starts and ends upright.
+   const steps=Math.max(1,Math.round(2*room/stride))
+   const distance=Math.min(stride*steps/2,room)
+   const start=pos
+   const frames=[]
+   const phase=2
+   const count=Math.round(steps*clip.frames.length/2)
+   for(let i=0;i<count;i++)frames.push(clip.frames[(i+phase)%clip.frames.length])
+   if(name==='run'){frames.unshift('passing');frames.push('passing')}
+   perform(img,name,{clip:{...clip,frames},done,garden:true,
+    onReady:()=>{img.style.scale=dir>0?'-1 1':''},
+    advance:u=>place(start+dir*u*distance/width)
+   })
+  }
+  function stop(center){
+   cancel(img)
+   if(center){
+    if(resize)resize.disconnect()
+    dead=true
+    if(!inBattle){el.style.left='50%';img.style.scale='';pos=.5}
+    put(img,'anchor',0,'idle')
+   }
+  }
+  return {start(done){
+   const key=next
+   next=key==='walk'?'run':'walk'
+   play(key,()=>{rest();done?.()})
+  },stop,rest,play,pet(){
+    if(!['pet','happy'].includes(img.dataset.clip))play('pet',rest)
+  },hide:()=>cancel(img),destroy:()=>stop(true)}
+ }
+ function pose(el,name){
+  const img=el.querySelector('img')
+  perform(img,name||'idle')
+  return true
+ }
+ return {src,main,actor,prepare,pose,put,clips,cancel}
+})()

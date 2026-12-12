@@ -33,12 +33,13 @@ function signature(i,r){
  return [4,0,7,0,0,4,7,4,7,0,4,0,7,8,0,4][i]
 }
 function castPath(i,r,cel=signature(i,r)){
- return useLeaf(i,r)?leafDir+cel+'.png':'Azure/cast/'+i+'-'+r+'-'+cel+'.webp'
+ if(useLeaf(i,r))return maine.src(maineData.map[cel]||'anchor')
+ return 'Azure/cast/'+i+'-'+r+'-'+cel+'.webp'
 }
 function preloadLeaf(i,r){
  const key=i+'-'+r
  if(!castCache.has(key)){
-  const count=!r?1:useLeaf(i,r)?18:10
+  const count=!r||useLeaf(i,r)?1:10
   const list=Array.from({length:count},(_,id)=>{
    const img=new Image();img.src=castPath(i,r,id);return img
   })
@@ -52,6 +53,7 @@ function leafPose(el,key='idle'){
  const image=el.querySelector('img')
  const i=Number(image.dataset.breed),r=Number(image.dataset.rank)
  if(!r)return false
+ if(useLeaf(i,r))return maine.pose(el,key)
  const list=preloadLeaf(i,r)
  const frames=(useLeaf(i,r)?leafClips:castClips)[key]||[[0,1]],start=performance.now()
  cancelAnimationFrame(image.pending)

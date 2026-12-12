@@ -1,0 +1,38 @@
+﻿.inspection#pair{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.inspection#pair.single article:nth-child(2){display:none}
+.inspection#pair.single{grid-template-columns:minmax(0,570px)}
+.proofStage{position:relative;aspect-ratio:1/1;overflow:hidden;border-radius:13px;background:radial-gradient(ellipse at 42% 40%,#f4e8c8,#b6cfbf 58%,#80aaa3)}
+.proofBody{position:absolute;inset:0}
+.proofImage,.ghost,.oldSheet,.guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.oldSheet{background-size:400% 300%;background-repeat:no-repeat;transform-origin:50% 95.703125%}
+.ghost{opacity:.4}
+.guided .guide{background:linear-gradient(to right,transparent calc(35% - .5px),#dd883b 35%,transparent calc(35% + 1px)),linear-gradient(to right,transparent calc(50% - .5px),#20616880 50%,transparent calc(50% + 1px))}
+.guided .guide:before,.guided .guide:after{content:"";position:absolute;left:0;width:100%;border-top:1px dashed #84391c;top:95.3125%}
+.guided .guide:after{top:48%;border-color:#fff}
+.proofButtons,#film{display:flex;gap:7px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px auto}
+.proofButtons button{padding:6px 14px}
+#seek{width:min(650px,96%);accent-color:#19605a}
+#film{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:4px}
+#film button{padding:2px;display:block;font-size:12px}
+#film img{display:block;width:100%}
+#frameNo{font-variant-numeric:tabular-nums;min-width:68px}
+@media(max-width:700px){
+ .inspection#pair{grid-template-columns:1fr 1fr}
+ .inspection#pair article:last-child{grid-column:1/-1;width:85%;justify-self:center}
+ .inspection#pair.single article:last-child{width:100%}
+ #film{grid-template-columns:repeat(8,1fr)}
+ .proofButtons{font-size:13px}
+ .proofButtons button{padding:5px 10px}
+}
+.proofBody{transform:scale(var(--zoom,1));transform-origin:42% 49%}
+#pair.inspection article{min-width:0}
+#film button{min-width:0}
+#scrubber select{font:inherit;padding:5px}
+#warnings{color:#864425}
+.proofStage{cursor:pointer}
+.proofImage:not([data-clip]),.ghost[data-master]{transform:scale(.833333);transform-origin:50% 95.3125%}
+.oldSheet{inset:auto 8.3333% .78125%;width:83.3333%;height:83.3333%}
+.guide{opacity:.95}
+.guided .guide:after{top:56%;border-color:#fff}
+#film button[aria-pressed=true]{outline:2px solid #daab54;outline-offset:1px}
+@media(max-width:390px){#film{grid-template-columns:repeat(6,1fr)}}

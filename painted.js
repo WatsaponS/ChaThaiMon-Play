@@ -1,4 +1,4 @@
-﻿// A cel is always shown intact. Travel is measured in character widths per cycle.
+// A cel is always shown intact. Travel is measured in character widths per cycle.
 const paintedActor=(()=>{
  const clips={idle:[12,0],walk:[12,.47],run:[18,1.05],pet:[12,0],happy:[16,0],attack:[20,0],special:[24,0],evolve:[18,0]}
  const order={
@@ -52,6 +52,7 @@ const paintedActor=(()=>{
   return Promise.all(['roster/'+i+'-'+r,'roster/base-'+i+'-'+r].map(load))
  }
  function actor(el,img){
+  if(maine.main(img.dataset.breed,img.dataset.rank))return maine.actor(el,img)
   const breed=+img.dataset.breed, rank=+img.dataset.rank
   const standard=!isChai(breed,rank)
   const sequence=tracks(breed,rank)
@@ -153,14 +154,20 @@ const paintedActor=(()=>{
   }
   return {start,stop:center=>center?destroy():hide(),rest,pet,play,hide,destroy}
  }
+ actor.previous=key=>({frames:tracks(3,3)[key]||[12]})
  actor.matches=el=>+el?.querySelector('img')?.dataset.rank>0
  actor.describe=(i,r,key)=>{
+  if(maine.main(i,r)){
+   const {fps,frames}=maine.clips[key]
+   return {fps,count:frames.length,unique:new Set(frames).size}
+  }
   const sequence=tracks(i,r)
   const poses=sequence[key]||Array.from({length:12},(_,n)=>n)
   return {fps:clips[key][0],count:poses.length,unique:new Set(poses).size}
  }
  actor.prepare=(el,key)=>{
   const img=el.querySelector('img')
+  if(maine.main(img.dataset.breed,img.dataset.rank))return maine.prepare(key)
   return assets(key,+img.dataset.breed,+img.dataset.rank)
  }
  actor.load=assets

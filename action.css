@@ -47,6 +47,7 @@ article{border-radius:25px;overflow:hidden;border:1px solid #bc944f;background:#
 .bubble{position:absolute;bottom:101%;left:50%;transform:translateX(-50%);background:#fffdf3f7;border:1px solid #ab8349;box-shadow:0 4px 10px #62401326,inset 0 0 0 3px #fbebce;white-space:nowrap;padding:8px 18px;border-radius:20px;font-size:15px;z-index:2}
 .egg .bubble,.little .bubble{bottom:83%}
 .bubble:after{content:"";width:11px;height:11px;position:absolute;left:calc(50% - 6px);bottom:-6px;rotate:45deg;background:#fffdf3;border:solid #ab8349;border-width:0 1px 1px 0}
+.pet img.painted[data-breed="3"][data-rank="3"]{animation:none;transform:scale(1.2);transform-origin:50% 95.3125%}
 .fight .pet{width:min(43%,var(--pet-size))}
 .fight .pet:not(.enemy) img{scale:-1 1}
 .fight .bubble{font-size:14px;padding:6px 14px}
