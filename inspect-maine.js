@@ -10,6 +10,7 @@ function inspectMaine(key,ready){
  pair.innerHTML=cards.map((text,n)=>'<article><h2>'+text+'</h2><div class="proofStage"><div class="proofBody"><img alt="" class="proofImage"><div class="guide"></div></div></div></article>').join('')
  const [master,prior,frame]=pair.querySelectorAll('.proofImage')
  master.src='Azure/maine/frames/0.png'
+ master.alt='ใบเตย ร่างนักสู้ ต้นฉบับ'
  const ghost=document.createElement('img')
  ghost.alt='';ghost.className='ghost';frame.after(ghost)
  const previous=document.createElement('div')
@@ -31,40 +32,60 @@ function inspectMaine(key,ready){
  if(key==='attack')warn('ตรวจจุดกระทบที่เฟรม 10')
 
  const status=()=>{q('togglePlay').textContent=playing?'หยุด':'เล่น'}
- const baseline=key==='sleep'?[12,13,15,15]:key==='eat'?[12,13,14,13]:key==='guard'?[19]:key==='hit'?[21]:old.frames
+ // Care and defensive reactions used Azure frames, not the roster atlas.
+ const careKeys={eat:['lower','dip','bite','chew','rise'],sleep:['sleep'],guard:['guard'],hit:['hit']}[key]
+ const baseline=careKeys?careKeys.flatMap(k=>leafClips[k].map(([cel])=>cel)):old.frames
+ const oldSrc=f=>careKeys?leafDir+f+'.png':'paint/roster/'+(f<12?'':'base-')+'3-3.webp'
+ const preload=[...new Set(baseline.map(oldSrc))].map(path=>{
+  const im=new Image()
+  im.src=path
+  return im.decode().catch(()=>warn('โหลดภาพก่อนแก้ไม่ครบ'))
+ })
+ if(careKeys)previous.style.backgroundSize='100% 100%'
+ const hold={sleep:18,guard:9,hit:6,idle:28,attack:7,eat:5,special:8,pet:6,evolve:8}[key]||0
+ let loaded=false
+ function schedule(){
+  cancelAnimationFrame(raf)
+  if(active&&playing&&loaded)raf=requestAnimationFrame(tick)
+ }
  function draw(n,force=false){
   if(n===current&&!force||n<0)return
   current=n
   const src=clip.frames[n]
   frame.src=maine.src(src)
+  frame.alt='เฟรมที่ '+(n+1)+' จาก '+total
   frame.dataset.clip=key;frame.dataset.frame=n
   const which=q('onion').value
   ghost.hidden=which==='none';ghost.toggleAttribute('data-master',which==='ref')
   if(!ghost.hidden)ghost.src=which==='ref'?master.src:maine.src(which==='rest'?'anchor':clip.frames[(n+total-1)%total])
   const f=baseline[Math.floor(n/total*baseline.length)]
-  previous.style.backgroundImage='url("paint/roster/'+(f<12?'':'base-')+'3-3.webp")'
-  previous.style.backgroundPosition=(f%4*100/3)+'% '+Math.floor((f%12)/4)*50+'%'
-  const [scale,dx]=celRegistration['3-3'][f]
-  previous.style.transform='translateX('+(dx/512*100)+'%) scale('+scale+')'
+  previous.style.backgroundImage='url("'+oldSrc(f)+'")'
+  if(!careKeys){
+   previous.style.backgroundPosition=(f%4*100/3)+'% '+Math.floor((f%12)/4)*50+'%'
+   const [scale,dx]=celRegistration['3-3'][f]
+   previous.style.transform='translateX('+(dx/512*100)+'%) scale('+scale+')'
+  }
   q('seek').value=n
   q('frameNo').value=(n+1)+' / '+total
   for(const [j,b] of Array.from(film.children).entries())b.setAttribute('aria-pressed',String(j===n))
  }
  function seek(n){
-  playing=false;status()
+  playing=false;status();schedule()
   const t=(n+total)%total
   elapsed=(t+.00001)*1000/clip.fps;draw(t)
  }
  clip.frames.forEach((id,n)=>{
   const b=document.createElement('button')
   b.innerHTML='<img src="'+maine.src(id)+'" alt="">'+(n+1)
+  b.setAttribute('aria-label','เฟรมที่ '+(n+1))
+  b.title=id+'.webp'
   b.onclick=()=>seek(n)
   film.append(b)
  })
  q('seek').oninput=e=>seek(Number(e.target.value))
  q('backFrame').onclick=()=>seek(current-1)
  q('stepFrame').onclick=()=>seek(current+1)
- q('togglePlay').onclick=()=>{playing=!playing;status()}
+ q('togglePlay').onclick=()=>{playing=!playing;last=0;status();schedule()}
  q('lines').onchange=e=>pair.classList.toggle('guided',e.target.checked)
  q('onion').onchange=()=>draw(current,true)
  const keys=e=>{
@@ -76,16 +97,17 @@ function inspectMaine(key,ready){
   if(!active)return
   if(playing&&!document.hidden&&last)elapsed+=Math.min(100,now-last)*Number(q('rate').value)
   last=now
-  draw(Math.floor(elapsed*clip.fps/1000)%total)
-  raf=requestAnimationFrame(tick)
+  const t=Math.floor(elapsed*clip.fps/1000)%(total+hold)
+  draw(t<total?t:key==='idle'?0:total-1)
+  schedule()
  }
  status();draw(0)
- maine.prepare(key).then(list=>{
+ Promise.all([maine.prepare(key),...preload]).then(([list])=>{
   if(!active)return
   if(list.some(im=>!im||im.naturalWidth!==512||im.naturalHeight!==512))warn('ภาพไม่ครบหรือขนาดไม่ใช่ 512 × 512')
   if(list.every(Boolean)){
    label.textContent=total+' เฟรม · '+clip.fps+' FPS · กด , หรือ . เพื่อเลื่อนทีละเฟรม'
-   raf=requestAnimationFrame(tick)
+   loaded=true;schedule()
   }else label.textContent='โหลดภาพไม่ครบ'
   ready()
  })
