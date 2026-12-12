@@ -20,9 +20,22 @@ const maine=(()=>{
  function prepare(key){
   return Promise.all([...new Set(clips[nameOf(key)].frames)].map(load))
  }
+ async function prepareCare(action){
+  const moves=[['eat'],['ready','play'],['ready','swipe'],['settle','sleep','wake']][action]
+  if(!moves)return
+  // Let the entire timed action use already decoded images. A stalled
+  // connection must never lock the care controls indefinitely.
+  let timeout
+  try{
+   await Promise.race([
+    Promise.all(moves.map(prepare)),
+    new Promise(resolve=>{timeout=setTimeout(resolve,1800)})
+   ])
+  }finally{clearTimeout(timeout)}
+ }
  function cancel(img){
   const owner=owners.get(img)
-  if(owner){cancelAnimationFrame(owner.raf);owners.delete(img);}
+  if(owner){cancelAnimationFrame(owner.raf);clearTimeout(owner.timer);owners.delete(img)}
  }
  function put(img,id,index,key){
   if(img.dataset.drawing!==id||img.getAttribute('src')!==src(id)){
@@ -67,7 +80,15 @@ const maine=(()=>{
     }
     options.advance?.(time/length)
     if(reduced.matches){if(!loop)finish();return}
-    job.raf=requestAnimationFrame(tick)
+    // No redraws are needed during the neutral hold.
+    if(loop&&key==='idle'&&t>=length&&!document.hidden){
+     job.timer=setTimeout(()=>{
+      if(!live())return finish()
+      clock=0
+      last=performance.now()
+      job.raf=requestAnimationFrame(tick)
+     },(36-t)*1000/clip.fps)
+    }else job.raf=requestAnimationFrame(tick)
    }
    tick(last)
   }
@@ -137,5 +158,5 @@ const maine=(()=>{
   perform(img,name||'idle')
   return true
  }
- return {src,main,actor,prepare,pose,put,clips,cancel}
+ return {src,main,actor,prepare,prepareCare,pose,put,clips,cancel}
 })()
