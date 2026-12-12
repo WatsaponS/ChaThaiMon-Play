@@ -49,7 +49,12 @@ const paintedActor=(()=>{
  }
  function assets(name,i=0,r=3){
   if(isChai(i,r))return Promise.all((order[name]?[name+'A',name+'B']:[name]).map(load))
-  return Promise.all(['roster/'+i+'-'+r,'roster/base-'+i+'-'+r].map(load))
+  if(maine.main(i,r))return maine.prepare(name)
+  // Walk and attack live on different pages. Keep a compact array when
+  // the entire clip uses one page. Mixed clips retain [motion, base].
+  const frames=tracks(i,r)[name]
+  const names=['roster/'+i+'-'+r,'roster/base-'+i+'-'+r]
+  return Promise.all(names.filter((_,page)=>frames.some(f=>Math.floor(f/12)===page)).map(load))
  }
  function actor(el,img){
   if(maine.main(img.dataset.breed,img.dataset.rank))return maine.actor(el,img)
@@ -122,7 +127,7 @@ const paintedActor=(()=>{
     const f=sequence[name]?.[index]??index
     if(f!==previous){
      const page=Math.floor(f/12)
-     if(previous<0||page!==Math.floor(previous/12))layer.style.backgroundImage='url("'+pages[page].src+'")'
+     if(previous<0||page!==Math.floor(previous/12))layer.style.backgroundImage='url("'+pages[pages.length===1?0:page].src+'")'
      layer.style.backgroundPosition=(f%4*100/3)+'% '+(Math.floor((f%12)/4)*50)+'%'
      const fitKey=standard?breed+'-'+rank:order[name]?name+(page?'B':'A'):name
      const [scale,offset]=celRegistration[fitKey][standard?f:f%12]
@@ -167,7 +172,6 @@ const paintedActor=(()=>{
  }
  actor.prepare=(el,key)=>{
   const img=el.querySelector('img')
-  if(maine.main(img.dataset.breed,img.dataset.rank))return maine.prepare(key)
   return assets(key,+img.dataset.breed,+img.dataset.rank)
  }
  actor.load=assets
