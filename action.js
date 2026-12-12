@@ -80,37 +80,17 @@ async function care(k,meal){
 }
 async function strike(from,to,id,dmg,special,block){
  const dir=from.classList.contains('enemy')?-1:1
- const dx=to.offsetLeft-from.offsetLeft
  const title=special?cats[id][3]:'ตะปบ'
  say(from,title+'!');$('.log').textContent=cats[id][0]+' ใช้'+title
- if(!special||!leafPose(from,'charge'))pose(from,'ready');await wait(245)
- let fx=document.createElement('div')
- fx.style.setProperty('--color',colors[id]);$('.field').append(fx)
- if(special){
-  sound('special',[0,1,2,3,2,1,2,0,0,1,0,1,2,3,2,3][id]);pose(from,'roar')
-  fx.className='bolt';fx.innerHTML=icon('spell'+id)
-  fx.style.left=(from.offsetLeft+dir*from.offsetWidth*.29)+'px'
-  const travel=dx-dir*from.offsetWidth*.54
-  await fx.animate([{translate:'0',scale:.25},{translate:'0',scale:1,offset:.4},{translate:travel+'px',scale:1.2}],620).finished
-  fx.remove()
- }else{
-  let reach=dx-dir*from.offsetWidth*.68
-  from.animate([{translate:'0'},{translate:reach+'px -16px',offset:.42},{translate:reach+'px 0',offset:.6},{translate:'0'}],540)
-  sound('slash');await wait(95);leafPose(from,'play');await wait(70);pose(from,'swipe');await wait(80)
-  fx.className='slashes';fx.style.left=(to.offsetLeft-dir*to.offsetWidth*.22)+'px'
-  setTimeout(()=>fx.remove(),240)
- }
- glints(to,block?'#acffff':special?colors[id]:'#fff6b2')
- sound(block?'block':'hit');pop(to,'−'+dmg,block?'#8efaff':'#fff7ac')
- if(!block&&!leafPose(to,'hit'))pose(to,'dip')
- to.animate([{filter:'brightness(3)',translate:dir*14+'px'},{filter:'brightness(1)',translate:'0'}],320)
+ await battleFX(from,to,id,special,block,pose,()=>{
+ pop(to,'−'+dmg,block?'#8efaff':'#fff7ac')
  if(dir===1)fight.foe=Math.max(0,fight.foe-dmg)
  else fight.hp=Math.max(0,fight.hp-dmg)
  const bar=document.querySelectorAll('#info .bar')[dir===1?1:0]
  const hp=dir===1?fight.foe:fight.hp,max=dir===1?fight.max:fight.cap
  bar.firstChild.style.width=100*hp/max+'%'
  bar.previousElementSibling.querySelector('small').textContent=hp+' / '+max
- await wait(410);pose(from);pose(to)
+ })
 }
 async function turn(k){
  if(busy||!fight)return
