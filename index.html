@@ -1,9 +1,7 @@
 <!doctype html><html lang="th"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ChaThaiMon • บ้านแมวมอน</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(#e4dcc6 1px,transparent 1.5px) 0 0/16px 16px,#faf5e6;color:#30263d;font:bold 17px Tahoma,sans-serif}main{max-width:1100px;margin:auto;padding:24px}header,.row,nav,section,.actions{display:flex;align-items:center;gap:12px}header,.row{justify-content:space-between}header{margin-bottom:24px}strong{font:1000 34px Arial;letter-spacing:-2px;color:#f98535;-webkit-text-stroke:1.6px #30263d;text-shadow:0 3px #30263d}strong span{color:#ffdc67}img,.field{image-rendering:pixelated}header img{width:56px;vertical-align:middle}button,article,.pill,dialog{color:inherit;border:3px solid #30263d;border-radius:16px;background:#fffdf4;box-shadow:0 4px #30263d}button,.pill{font:inherit;padding:10px 16px;border-radius:12px;cursor:pointer}button:hover{filter:brightness(1.05);transform:translateY(-2px)}button:active{transform:translateY(3px);box-shadow:none}.pill{cursor:default;background:#ffe28a;font-size:15px}section{align-items:stretch;gap:20px}.left{flex:1;min-width:0;overflow:hidden}.field{position:relative;background:url(pixel-art/cats/field.png) center/cover;aspect-ratio:2;min-height:314px;border-bottom:3px solid}.pet{position:absolute;width:224px;left:50%;bottom:10%;transform:translateX(-50%);text-align:center}.pet:before{content:"";position:absolute;background:#426c4677;width:63%;height:11%;bottom:4%;left:18%;border-radius:50%}.pet img{position:relative;width:100%;display:block;animation:bob 2s steps(2) infinite}@keyframes bob{50%{top:-4px}0%,100%{top:0}}.bubble{position:absolute;bottom:102%;left:50%;transform:translateX(-50%);white-space:nowrap;background:white;padding:6px 13px;border:2px solid;border-radius:12px;font-size:14px}.bubble:after{content:"";position:absolute;bottom:-7px;left:46%;width:10px;height:10px;background:white;transform:rotate(45deg);border:solid;border-width:0 2px 2px 0}.actions{padding:18px}.actions button,nav button{flex:1;padding:10px 2px}.actions b{display:block;font-size:26px}.side{width:31%;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}h2,h3,p{margin:0}small{font-size:14px;color:#70667b}.bar{height:15px;border:2px solid;border-radius:6px;background:#ece5da;overflow:hidden;margin-top:5px}.bar div{height:100%;box-shadow:inset 0 3px #ffffff55}.orange{background:#ff9853}.side button{font-size:21px;padding:14px}h3{margin:30px 0 12px}nav button{display:flex;align-items:center;text-align:left;justify-content:center;gap:8px}nav img,dialog img{width:84px}.active{background:#ffe1a1;outline:3px solid #ff954b;outline-offset:-6px}dialog{padding:24px;width:min(410px,94%)}dialog::backdrop{background:#241c39aa}dialog button{width:100%;margin-top:14px}dialog img{vertical-align:middle}.fight .pet:not(.enemy) img{scale:-1 1}.fight .pet{width:min(42%,224px)}.fight .bubble{font-size:13px}.log{text-align:center;padding:10px 5px 0;font-size:15px}
-@media(max-width:850px){section{display:block}.side{width:auto;margin-top:20px}nav{display:grid;grid-template-columns:1fr 1fr}main{padding:14px}strong{font-size:26px}header img{width:32px}.pill{padding:6px;font-size:13px}.actions{gap:7px;padding:12px}button{font-size:15px}nav img{width:56px}nav button{gap:2px}small{font-size:12px}.field{min-height:255px}.pet{width:168px}}
-</style><link rel="stylesheet" href="action.css">
-<main><header><strong><img class="painted" src="Azure/cast/0-3-0.webp">ChaThai<span>Mon</span></strong><button id="music" type="button">&#9835;</button><button id="sound" type="button"></button><div class=pill id=wins></div></header><section><article class=left id=stage></article><article class=side id=info></article></section><div id=team></div><small id=warning></small></main><dialog id=modal></dialog>
+<link rel="icon" href="art/crest.webp"><link rel="preload" href="art/garden.webp" as="image">
+<link rel="stylesheet" href="action.css?v=2">
+<main><header><strong><img src="art/crest.webp" alt="">ChaThai<span>Mon</span></strong><div class=pill id=wins></div><button id="music" type="button">♫</button><button id="sound" type="button"></button></header><section><article class=left id=stage></article><article class=side id=info></article></section><div id=team></div><footer id=mode></footer><small id=warning></small></main><dialog id=modal lang="th"></dialog>
 <script>
 const cats=[
 ['ชาไทย','อเมริกันชอร์ตแฮร์','ไฟ','ดาวหางเพลิง',24,100],
@@ -28,6 +26,10 @@ try{data=JSON.parse(localStorage.chaThaiV1)||data}catch{}
 while(data.pets.length<cats.length)data.pets.push(freshPet())
 const pet=()=>data.pets[data.id],level=p=>1+Math.floor(p.xp/100),pic=(i,rank)=>'<img class=painted alt="'+cats[i][0]+'" src="'+art(i,'',rank)+'">'
 function save(){if(watercolorDemo)return;try{localStorage.chaThaiV1=JSON.stringify(data)}catch{warning.textContent='บันทึกไม่ได้ ข้อมูลจะอยู่ถึงตอนปิดหน้านี้'}}
+const icon=name=>'<img class="icon" alt="" src="art/'+name+'.webp">'
+function scenery(){
+ return '<div class="motes" aria-hidden="true">'+Array.from({length:12},(_,i)=>'<i style="left:'+((i*37+6)%96)+'%;bottom:'+((i*19)%64)+'%;animation-delay:-'+i*1.17+'s"></i>').join('')+'</div>'
+}
 function meter(label,v,color,max=100){return '<div><div class=row>'+label+'<small>'+v+' / '+max+'</small></div><div class=bar><div style="width:'+100*v/max+'%;background:'+color+'"></div></div></div>'}
 function sprite(i,x,msg,enemy=''){
  const rank=enemy?fight.rank:data.pets[i].rank
@@ -35,38 +37,48 @@ function sprite(i,x,msg,enemy=''){
  const img='<img class="painted" data-breed="'+i+'" data-rank="'+rank+'" alt="'+cats[i][0]+'" src="'+castPath(i,rank)+'">'
  return '<div class="pet '+enemy+(rank?' leaf':'')+'" style="left:'+x+'%"><span class=bubble>'+msg+'</span>'+img+'</div>'
 }
-function buttons(list,fn){return '<div class=actions>'+list.map(([icon,title,color],i)=>'<button style="background:'+color+'" onclick="'+fn+'('+i+')"><b>'+(fn==='care'&&i<3?'<img alt="" src="'+asset(['fish','ball','bag'][i])+'">':icon)+'</b>'+title+'</button>').join('')+'</div>'}
+function buttons(list,fn){
+ const pictures=fn==='turn'?['claw','shield','magic']:['fish','ball','bag','moon']
+ return '<div class=actions>'+list.map((title,i)=>'<button onclick="'+fn+'('+i+')">'+icon(pictures[i])+'<span>'+title+'</span></button>').join('')+'</div>'
+}
 function home(msg='วันนี้เล่นอะไรกันดี เมี้ยว!'){
  save()
  let i=data.id,p=pet(),c=cats[i]
- wins.innerHTML='🏆 ชนะ '+[...data.pets,...(data.reserve||[])].reduce((n,a)=>n+(a?.w||0),0)+' ครั้ง'
- stage.innerHTML='<div class=field>'+sprite(i,50,msg)+'</div>'+buttons([['🍖','ให้อาหาร','#ffe49c'],['🧶','เล่นด้วย','#ffc1ce'],['🥊','ฝึกฝน','#b6ebcc'],['🌙','พักผ่อน','#ced0ff']],'care')
- info.innerHTML='<div><div class=row><h2>'+c[0]+'</h2><span>Lv. '+level(p)+'</span></div><small>'+c[1]+' • ธาตุ'+c[2]+'</small></div>'+meter('EXP',p.xp%100,'#ad8bfc')+meter('🍗 ความอิ่ม',p.food,'#ffa443')+meter('⚡ พลังงาน',p.energy,'#55ceab')+meter('♥ ความสุข',p.joy,'#ff819b')+'<button class=orange onclick="choose()">⚔ เข้าสนามต่อสู้</button>'
+ wins.innerHTML=icon('trophy')+'ชนะ '+[...data.pets,...(data.reserve||[])].reduce((n,a)=>n+(a?.w||0),0)+' ครั้ง'
+ stage.innerHTML='<div class=field>'+scenery()+sprite(i,50,msg)+'</div>'+buttons(['ให้อาหาร','เล่นด้วย','ฝึกฝน','พักผ่อน'],'care')
+ info.innerHTML='<div><div class=row><h2>'+icon('spell'+i)+c[0]+'</h2><span>Lv. '+level(p)+'</span></div><small>'+c[1]+' • ธาตุ'+c[2]+'</small></div>'+meter('ประสบการณ์',p.xp%100,'#ad8bfc')+meter('ความอิ่ม',p.food,'#ffa443')+meter('พลังงาน',p.energy,'#55ceab')+meter('ความสุข',p.joy,'#ff819b')+'<button class=orange onclick="choose()">'+icon('claw')+'เข้าสนามต่อสู้</button>'
  showLife()
  if(watercolorDemo){
-  $('.tools').innerHTML='<button onclick="book()">📖 สมุดร่าง</button><button onclick="wash()">ดูแล</button>'+(p.rank>1?'<button class="orange" onclick="choose()">⚔ ต่อสู้</button>':'')
+  $('.tools').innerHTML='<button onclick="book()">'+icon('book')+'สมุดร่าง</button><button onclick="wash()">'+icon('potion')+'ดูแล</button>'+(p.rank>1?'<button class="orange" onclick="choose()">'+icon('claw')+'ต่อสู้</button>':'')
   stage.insertAdjacentHTML('beforeend','<div class="preview"><small>ทดลองทุกวัย · ไม่บันทึกความคืบหน้า</small><div>'+phases.map((v,r)=>'<button class="'+(r===p.rank?'active':'')+'" onclick="previewRank('+r+')">'+v+'</button>').join('')+'</div></div>')
  }
- team.innerHTML='<div class="row roster"><h3>ทีมแมวของฉัน · '+cats.length+'</h3><button onclick="gallery()">ดู 96 ร่าง</button></div><nav>'+cats.map(([name,breed,el],j)=>'<button class="'+(j===i?'active':'')+'" onclick="selectCat('+j+')">'+pic(j)+'<div>'+name+'<br><small>'+breed+'<br>'+phases[data.pets[j].rank]+' · '+el+'</small></div></button>').join('')+'</nav>'
+ team.innerHTML='<div class="row roster"><h3>ทีมแมวของฉัน <em>'+cats.length+'</em></h3><button onclick="gallery()">'+icon('book')+'สมุดภาพ 96 ร่าง</button></div><nav>'+cats.map(([name,breed,el],j)=>'<button class="'+(j===i?'active':'')+'" onclick="selectCat('+j+')">'+pic(j,data.pets[j].rank||3)+'<div>'+name+'<small>'+breed+'</small><small>'+icon('spell'+j)+phases[data.pets[j].rank]+' · '+el+'</small></div></button>').join('')+'</nav>'
 }
 function selectCat(i){
  const rank=pet().rank;data.id=i;if(watercolorDemo)previewRank(rank);else home()
  window.scrollTo({top:0,behavior:'smooth'})
 }
 function gallery(){
- modal.classList.add('catalog')
- modal.innerHTML='<div class="row"><h2>สมุดภาพ 16 สายพันธุ์</h2><button onclick="modal.close()">ปิด</button></div><p>ภาพตัวอย่างครบทุกวัย รวมร่างลับ</p><img alt="ตารางวิวัฒนาการ 16 สายพันธุ์" src="Azure/collection.webp">'
- modal.addEventListener('close',()=>modal.classList.remove('catalog'),{once:true})
+ dialogStyle('catalog')
+ modal.innerHTML='<div class="row sticky"><h2>สมุดภาพ 96 ร่าง</h2><button onclick="modal.close()">ปิด</button></div><div class="pages">'+cats.map(([name,breed],i)=>'<section><h3>'+name+' <small>'+breed+'</small></h3><div class="album">'+forms[i].map((form,r)=>'<div>'+pic(i,r)+'<small>'+phases[r]+'</small>'+form+'</div>').join('')+'</div></section>').join('')+'</div>'
  modal.showModal()
  modal.scrollTop=0
 }
+function dialogStyle(type=''){
+ modal.className=type
+ modal.scrollTop=0
+}
+
 function choose(){
+ cacheArt('arena','shield','magic')
  if(pet().rank<2||pet().sick)return
  if(pet().energy<15)return sound("warn"),home('พักให้มีพลัง 15 ก่อนนะ')
- modal.innerHTML='<h2>เลือกคู่ต่อสู้</h2><small>สู้กับ AI • ใช้พลังงาน 15 • ความสุข 70+ เพิ่มโจมตี 4</small>'+cats.map(([name,breed,,skill],i)=>i===data.id?'':'<button class="rival" onclick="start('+i+')">'+pic(i,pet().rank)+'<span>'+name+' Lv. '+level(pet())+'<br><small>'+breed+' · '+skill+'</small></span>'+'</button>').join('')+'<button onclick="modal.close()">กลับบ้าน</button>'
+ dialogStyle('match')
+ modal.innerHTML='<div class="row sticky"><h2>เลือกคู่ต่อสู้</h2><button onclick="modal.close()">ปิด</button></div><small>สู้กับ AI · ใช้พลังงาน 15 · ความสุข 70+ เพิ่มโจมตี 4</small><div class="rivals">'+cats.map(([name,breed,,skill],i)=>i===data.id?'':'<button class="rival" onclick="start('+i+')">'+pic(i,pet().rank)+'<span>'+name+' Lv. '+level(pet())+'<br><small>'+breed+' · '+skill+'</small></span>'+'</button>').join('')+'</div>'
  modal.showModal()
 }
 function start(i){
+ cacheArt('spell'+data.id,'spell'+i)
  if(pet().rank<2||pet().sick)return
  music('battle');sound('battle')
  modal.close();let p=pet(),bonus=(level(p)-1)*6
@@ -77,14 +89,19 @@ function start(i){
 }
 function arena(msg){
  let {i,hp,max,cap,foe,charge,t}=fight,c=cats[data.id]
- stage.innerHTML='<div class="field fight">'+sprite(data.id,25,c[0])+sprite(i,75,t%3?'เตรียมโจมตี':'⚠ เตรียมท่าแรง','enemy')+'</div><div class=log>'+msg+'</div>'+buttons([['🐾','โจมตี','#ffe49c'],['🛡️','ป้องกัน','#b6ebcc'],['✨','ไม้ตาย','#ffc1ce']],'turn')
- info.innerHTML='<h2>รอบที่ '+t+'</h2>'+meter(c[0],hp,'#55ceab',cap)+meter(cats[i][0]+' (AI)',foe,'#ff819b',max)+meter(c[3],charge,'#ad8bfc',2)+'<small>ป้องกันลดความเสียหาย 85%<br>สะสมครบ 2 ใช้ไม้ตายได้</small><button onclick="finish(false,true)">ยอมแพ้</button>'
+ stage.innerHTML='<div class="field fight">'+scenery()+sprite(data.id,25,c[0])+sprite(i,75,t%3?'เตรียมโจมตี':'⚠ เตรียมท่าแรง','enemy')+'</div><div class=log>'+msg+'</div>'+buttons(['โจมตี','ป้องกัน','ไม้ตาย'],'turn')
+ if(charge===2)stage.querySelector('.actions button:last-child').classList.add('charged')
+ info.innerHTML='<div class=phase>ลานจันทรา</div><h2>รอบที่ '+t+'</h2>'+meter(c[0],hp,'#55ceab',cap)+meter(cats[i][0]+' (AI)',foe,'#ff819b',max)+meter(c[3],charge,'#ad8bfc',2)+'<small>ป้องกันลดความเสียหาย 85%<br>สะสมครบ 2 ใช้ไม้ตายได้</small><button onclick="finish(false,true)">ยอมแพ้</button>'
 }
 function finish(win,quit=false){
  let p=pet(),xp=win?60:quit?0:15
  p.xp+=xp;if(win)p.w++
  music('home');fight=null;home((win?'ชนะแล้ว!':quit?'กลับบ้านแล้ว':'ลองใหม่อีกครั้งนะ')+' +'+xp+' EXP')
+ if(win)glints($('.pet'),'#fff49d',26)
 }
-</script><script src="music.js"></script><script src="sound.js"></script><script src="leaf.js"></script><script>leafDemoSetup()</script><script src="action.js"></script><script src="growth.js"></script><script>home()</script></html>
+</script><script src="music.js"></script><script src="sound.js"></script><script src="leaf.js"></script><script>leafDemoSetup()</script><script src="action.js?v=2"></script><script src="growth.js?v=2"></script><script>
+document.getElementById('mode').innerHTML=watercolorDemo?'<a href="index.html">กลับไปเลี้ยงแมวในเกมหลัก</a>':'<a href="Watercolor.html">ทดลองทุกสายพันธุ์และทุกวัยโดยไม่กระทบเซฟ</a>'
+home()
+</script></html>
 
 

@@ -1,4 +1,4 @@
-const asset=name=>'pixel-art/cats/'+name+'.png'
+const asset=name=>'art/'+name+'.webp'
 const foods=[['fish','ปลาสด',35,0,0],['meat','ไก่ย่าง',25,15,0],['cake','เค้กเบอร์รี',15,0,20]]
 const wait=ms=>new Promise(done=>setTimeout(done,ms))
 const $=selector=>document.querySelector(selector)
@@ -26,6 +26,7 @@ function pop(el,text,color='#fff'){
  setTimeout(()=>n.remove(),850)
 }
 function pantry(){
+ dialogStyle('pantry')
  modal.innerHTML='<h2>มื้อนี้กินอะไรดี?</h2><p>ความอิ่ม '+pet().food+' / 100</p>'+foods.map(([img,name,f,e,j],i)=>
  '<button class=meal onclick="care(0,'+i+')"><img src="'+asset(img)+'"><span>'+name+'<br><small>อิ่ม +'+f+(e?' · พลัง +'+e:'')+(j?' · สุข +'+j:'')+'</small></span></button>').join('')+'<button onclick="modal.close()">กลับ</button>'
  modal.showModal()
@@ -67,7 +68,7 @@ async function care(k,meal){
    pose(cat,'ready');await wait(240);sound(k===1?'bounce':'punch',n);if(!leafPose(cat,k===1?'play':'swipe'))pose(cat,'swipe')
    cat.animate([{translate:'0'},{translate:'-7px -8px'},{translate:'0'}],300)
    toy.animate(k===1?[{transform:'none'},{transform:'translate(-60%,-75%) rotate(-150deg)'},{transform:'none'}]:[{rotate:'0deg'},{rotate:'-30deg'},{rotate:'0deg'}],450)
-   pop(toy,k===1?'♥':'✴','#ffde66')
+   glints(toy,'#ffeca4',7);pop(toy,k===1?'♥':'✴','#ffde66')
    await wait(200);if(!cat.classList.contains('leaf'))pose(cat);await wait(280)
   }
  }
@@ -87,7 +88,7 @@ async function strike(from,to,id,dmg,special,block){
  fx.style.setProperty('--color',colors[id]);$('.field').append(fx)
  if(special){
   sound('special',[0,1,2,3,2,1,2,0,0,1,0,1,2,3,2,3][id]);pose(from,'roar')
-  fx.className='bolt';fx.textContent=['🔥','❄','☾','🍃','☀','❄','🦇','🔥','🪨','⚡','☄','🌊','♫','🌪','🌑','🌀'][id]
+  fx.className='bolt';fx.innerHTML=icon('spell'+id)
   fx.style.left=(from.offsetLeft+dir*from.offsetWidth*.29)+'px'
   const travel=dx-dir*from.offsetWidth*.54
   await fx.animate([{translate:'0',scale:.25},{translate:'0',scale:1,offset:.4},{translate:travel+'px',scale:1.2}],620).finished
@@ -99,6 +100,7 @@ async function strike(from,to,id,dmg,special,block){
   fx.className='slashes';fx.style.left=(to.offsetLeft-dir*to.offsetWidth*.22)+'px'
   setTimeout(()=>fx.remove(),240)
  }
+ glints(to,block?'#acffff':special?colors[id]:'#fff6b2')
  sound(block?'block':'hit');pop(to,'−'+dmg,block?'#8efaff':'#fff7ac')
  if(!block&&!leafPose(to,'hit'))pose(to,'dip')
  to.animate([{filter:'brightness(3)',translate:dir*14+'px'},{filter:'brightness(1)',translate:'0'}],320)
@@ -129,3 +131,25 @@ async function turn(k){
  }
  f.t++;lock(false);arena((k===2?cats[data.id][3]:k?'ตั้งรับ':'โจมตี')+' '+hit+' • ได้รับความเสียหาย '+hurt)
 }
+function glints(target,color,count=14){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const host=target.closest('.field')
+ for(let j=0;j<count;j++){
+  const spark=document.createElement('i')
+  spark.className='glint'
+  spark.style.left=target.offsetLeft+'px'
+  spark.style.top=target.offsetTop+target.offsetHeight*.53+'px'
+  spark.style.background=color
+  host.append(spark)
+  const a=j*2.4,dist=target.offsetWidth*(.22+.045*(j%6))
+  spark.animate([{opacity:1,scale:.25},{opacity:1,scale:1,offset:.35},{translate:Math.cos(a)*dist+'px '+Math.sin(a)*dist+'px',scale:0,opacity:0}],{duration:470+j%5*50,easing:'ease-out'}).onfinish=()=>spark.remove()
+ }
+}
+function cacheArt(...names){
+ for(const name of names){
+  const image=new Image()
+  image.fetchPriority='low'
+  image.src=asset(name)
+ }
+}
+window.addEventListener('load',()=>cacheArt('arena','sleep','shield','magic','claw','cake','meat','dish'))

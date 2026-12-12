@@ -55,8 +55,8 @@ function showLife(){
  if(!r){
   $('.field .bubble').textContent='ไข่ธาตุ'+cats[i][2]+' รอวันฟัก'
   $('.pet').classList.add('egg')
-  $('.actions').innerHTML='<button class=orange onclick="warm()">☀ กกไข่ +15 วินาที</button>'
-  info.innerHTML='<h2>'+cats[i][0]+'</h2><small>'+cats[i][1]+' • ธาตุ'+cats[i][2]+'</small><div class=incubate>'+meter('ความคืบหน้าการฟัก',Math.floor(p.age),'#f6ab46',60)+'</div><small>กกไข่ 4 ครั้ง หรือรอ 1 นาที<br>เปิดต่อสู้เมื่อถึงวัยเล่น</small>'
+  $('.actions').innerHTML='<button class=orange onclick="warm()">'+icon('heart')+'กกไข่ <span>+15 วินาที</span></button>'
+  info.innerHTML='<div class="future">'+pic(i,1)+'<div><h2>'+cats[i][0]+'</h2><small>ร่างแรกเกิด · '+forms[i][1]+'</small></div></div><small>'+cats[i][1]+' • ธาตุ'+cats[i][2]+'</small><div class=incubate>'+meter('ความคืบหน้าการฟัก',Math.floor(p.age),'#f6ab46',60)+'</div><small>กกไข่ 4 ครั้ง หรือรอ 1 นาที<br>เปิดต่อสู้เมื่อถึงวัยเล่น</small>'
  }else{
   if(r===1)$('.actions button:nth-child(3)').disabled=true
   const btn=info.querySelector('button')
@@ -65,19 +65,20 @@ function showLife(){
  }
  info.insertAdjacentHTML('afterbegin','<div class=phase>'+phases[r]+' · '+forms[i][r]+'</div>')
  info.insertAdjacentHTML('beforeend','<div id=countdown>'+clockText(p)+'</div>')
- stage.insertAdjacentHTML('beforeend','<div class=tools><button onclick="growthMenu()">⏩ เร่งโต ×'+p.speed+'</button><button onclick="book()">📖 สมุดร่าง</button>'+(r?'<button id=wash onclick="wash()">'+washLabel()+'</button>':'')+'</div>')
+ stage.insertAdjacentHTML('beforeend','<div class=tools><button onclick="growthMenu()">'+icon('timer')+'เร่งโต ×'+p.speed+'</button><button onclick="book()">'+icon('book')+'สมุดร่าง</button>'+(r?'<button id=wash onclick="wash()">'+washLabel()+'</button>':'')+'</div>')
  if(r>=4){const btn=$('.tools button');btn.textContent='✦ '+(r===5?'ร่างลับ':'คำใบ้ลับ');btn.onclick=book}
  if(r<2)$('.field').classList.add('little')
 }
-function washLabel(){return pet().sick?'🩺 รักษา':'🫧 สะอาด '+pet().clean+'%'}
+function washLabel(){return icon('potion')+(pet().sick?'รักษา':'สะอาด '+pet().clean+'%')}
 function panel(content){
+ dialogStyle('detail')
  modal.innerHTML=content+'<button onclick="modal.close()">กลับบ้าน</button>'
  if(!modal.open)modal.showModal()
 }
 function growthMenu(){
  const p=pet(),r=p.rank
- panel('<h2>เร่งการเติบโต</h2><p>'+forms[data.id][r]+' · '+clockText(p)+'</p>'+
- (r<4?'<small>เวลานับเฉพาะตัวที่เลือกขณะอยู่หน้าบ้าน หยุดเมื่อเปิดเมนู สู้ หรือออกจากเกม</small><div class=rates>'+[1,5,20,60].map(v=>'<button class="'+(p.speed===v?'active':'')+'" onclick="setRate('+v+')">×'+v+'</button>').join('')+'</div><button class=orange onclick="jump()">⏩ '+(r?'ข้ามไป'+phases[r+1]:'ฟักไข่ทันที')+'</button><small>ข้ามได้ครั้งละ 1 วัย ไม่เสียค่าสถานะ</small>':'<p>โตเต็มวัยแล้ว</p><button onclick="book()">ดูสมุดร่าง</button>'))
+ panel(icon('timer')+'<h2>เร่งการเติบโต</h2><p>'+forms[data.id][r]+' · '+clockText(p)+'</p>'+
+ (r<4?'<small>เวลานับเฉพาะตัวที่เลือกขณะอยู่หน้าบ้าน หยุดเมื่อเปิดเมนู สู้ หรือออกจากเกม</small><div class=rates>'+[1,5,20,60].map(v=>'<button class="'+(p.speed===v?'active':'')+'" onclick="setRate('+v+')">×'+v+'</button>').join('')+'</div><button class=orange onclick="jump()">'+(r?'ข้ามไป'+phases[r+1]:'ฟักไข่ทันที')+'</button><small>ข้ามได้ครั้งละ 1 วัย ไม่เสียค่าสถานะ</small>':'<p>โตเต็มวัยแล้ว</p><button onclick="book()">ดูสมุดร่าง</button>'))
 }
 function setRate(v){pet().speed=v;modal.close();home()}
 function jump(){modal.close();advance(ages[pet().rank+1]-pet().age)}
@@ -105,7 +106,7 @@ async function evolve(rank){
  sound('level')
  await el.querySelector('img').animate([{filter:'brightness(1)'},{filter:'brightness(6) drop-shadow(0 0 16px gold)',translate:'0 -18px'}],550).finished
  lock(false);home('✦ '+forms[i][rank]+'!')
- pop($('.pet'),'✦','#fff495')
+ glints($('.pet'),'#fff6aa',28);pop($('.pet'),'✦','#fff495')
 }
 function advance(seconds){
  const p=pet()
@@ -124,7 +125,7 @@ function wash(){
  p.clean=100;p.sick=false
  if(sick){p.energy=Math.max(p.energy,35);p.food=Math.max(p.food,30)}
  sound('happy');home(sick?'หายดีแล้ว!':'สะอาดจัง!')
- leafPose($('.pet'),'clean');pop($('.pet'),sick?'♥':'🫧','#67eaff')
+ glints($('.pet'),'#bcffff');leafPose($('.pet'),'clean');pop($('.pet'),sick?'♥':'🫧','#67eaff')
 }
 function recordCare(p,k,meal){
  if(!k&&!p.meals.includes(meal))p.meals.push(meal)
