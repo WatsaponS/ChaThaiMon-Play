@@ -17,7 +17,13 @@ Object.assign(leafClips,{
 function homeCompanion(el){
  const img=el.querySelector('.painted'),field=el.parentNode
  const egg=Number(img.dataset.rank)===0
- const walker=egg?null:gardenWalk(el,img)
+ const painted=+img.dataset.breed===0&&+img.dataset.rank===3?paintedActor(el,img):null
+ const walker=egg?null:painted||gardenWalk(el,img)
+ if(painted){
+  el.showOriginal=()=>painted.hide()
+  painted.rest()
+  paintedActor.load('walk')
+ }
  let walkNext=true
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const bubble=el.querySelector('.bubble'),original=bubble?.textContent
@@ -48,11 +54,12 @@ function homeCompanion(el){
    if(pointer===null&&!document.hidden&&!document.querySelector('dialog[open]')&&!reduced.matches){
     if(walker&&walkNext){
      walkNext=false
-     walker.start(()=>schedule(650))
+     walker.start(()=>schedule(painted?2400:650))
      return
     }
     walkNext=true
     const pose=poses[phase++%poses.length]
+    if(painted){schedule(350);return}
     if(!egg)leafPose(el,pose)
     if(egg)sway(5,2,-2,940)
     else if(pose==='paw')sway(-2,-5,-img.clientHeight*.052,1020)
@@ -81,7 +88,9 @@ function homeCompanion(el){
  function petAt(x,y,direction){
   const now=performance.now()
   if(!active()||now-last<145)return
-  walker?.stop()
+  if(painted&&combo===3)painted.play('happy',painted.rest)
+  else if(painted)painted.pet()
+  else walker?.stop()
   walkNext=true
   const fresh=now-last>1450
   combo=fresh?1:combo+1
@@ -92,16 +101,16 @@ function homeCompanion(el){
    heart(x-rect.left,y-rect.top,-1);heart(x-rect.left,y-rect.top,1)
   }
   if(fresh||combo%5===3){
-   if(!egg&&!reduced.matches)leafPose(el,fresh?'nod':'cuddle')
+   if(!painted&&!egg&&!reduced.matches)leafPose(el,fresh?'nod':'cuddle')
    sound('purr',fresh?0:1)
   }
-  if(fresh||combo%2===1)sway(direction*(egg?6:3),direction*5,egg?-4:3,650)
+  if(!painted&&(fresh||combo%2===1))sway(direction*(egg?6:3),direction*5,egg?-4:3,650)
   if(bubble)bubble.textContent=egg?'ก๊อก ก๊อก ♥':combo>=3?'ครืดดด… สบายจัง ♥':combo===2?'อีกนิดนะ เมี้ยว ♡':'เมี้ยว~ ♥'
   clearTimeout(reset)
   reset=setTimeout(()=>{
    if(!active())return
    if(bubble)bubble.textContent=original
-   if(!egg)leafPose(el,'idle')
+   if(!painted&&!egg)leafPose(el,'idle')
   },1570)
   schedule(4500)
  }

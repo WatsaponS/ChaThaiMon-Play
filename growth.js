@@ -104,7 +104,8 @@ async function evolve(rank){
  const el=$('.pet')
  say(el,rank===1?'ไข่กำลังฟัก!':rank===5?'✦ ร่างลับ!':'กำลังเปลี่ยนร่าง!')
  sound('level')
- await el.querySelector('img').animate([{filter:'brightness(1)'},{filter:'brightness(6) drop-shadow(0 0 16px gold)',translate:'0 -18px'}],550).finished
+ if(rank===4&&paintedActor.matches(el))await paintedActor.once(el,'evolve')
+ else await el.querySelector('img').animate([{filter:'brightness(1)'},{filter:'brightness(6) drop-shadow(0 0 16px gold)',translate:'0 -18px'}],550).finished
  lock(false);home('✦ '+forms[i][rank]+'!')
  glints($('.pet'),'#fff6aa',28);pop($('.pet'),'✦','#fff495')
 }

@@ -17,7 +17,12 @@ const battleFX=(()=>{
   canvas.width=w*ratio;canvas.height=h*ratio
   canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3'
   canvas.setAttribute('aria-hidden','true');field.append(canvas);c.scale(ratio,ratio)
-  const hit=magic?830:452,end=hit+(magic?570:440)
+  let actor
+  const move=magic?'special':'attack'
+  if(!reduced&&paintedActor.matches(from)&&(await paintedActor.load(move)).every(Boolean)){
+   actor=paintedActor(from,from.querySelector('img'))
+  }
+  const hit=magic?830:actor?555:452,end=hit+(magic?570:actor?485:440)
   const glyph=new Image();glyph.src='art/spell'+id+'.webp'
   function halo(x,y,r,color,alpha){
    if(r<=0)return
@@ -160,7 +165,8 @@ const battleFX=(()=>{
    }
   }
   let released=false,landed=false
-  pose(from,magic?'charge':'ready')
+  if(actor)actor.play(move)
+  else pose(from,magic?'charge':'ready')
   const start=performance.now()
   try{
    await new Promise((done,reject)=>{
@@ -168,9 +174,9 @@ const battleFX=(()=>{
      try{
       const ms=now-start
       c.clearRect(0,0,w,h)
-      if(!released&&ms>=(magic?360:190)){
+      if(!released&&ms>=(magic?360:actor?300:190)){
        released=true
-       pose(from,magic?'roar':'swipe')
+       if(!actor)pose(from,magic?'roar':'swipe')
        sound(magic?'special':'slash',[0,1,2,3,2,1,2,0,0,1,0,1,2,3,2,3][id])
        if(!magic&&!reduced){
         const dx=(x1-x0)*.79
@@ -191,7 +197,7 @@ const battleFX=(()=>{
     }
     requestAnimationFrame(frame)
    })
-  }finally{canvas.remove()}
+  }finally{canvas.remove();actor?.destroy()}
   pose(from,'idle');pose(to,'idle')
  }
 })()

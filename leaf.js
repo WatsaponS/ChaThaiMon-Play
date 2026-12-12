@@ -48,6 +48,7 @@ function preloadLeaf(i,r){
  return castCache.get(key)
 }
 function leafPose(el,key='idle'){
+ el.showOriginal?.()
  const image=el.querySelector('img')
  const i=Number(image.dataset.breed),r=Number(image.dataset.rank)
  if(!r)return false
