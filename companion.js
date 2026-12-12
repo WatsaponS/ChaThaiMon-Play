@@ -17,12 +17,12 @@ Object.assign(leafClips,{
 function homeCompanion(el){
  const img=el.querySelector('.painted'),field=el.parentNode
  const egg=Number(img.dataset.rank)===0
- const painted=+img.dataset.breed===0&&+img.dataset.rank===3?paintedActor(el,img):null
- const walker=egg?null:painted||gardenWalk(el,img)
+ const painted=egg?null:paintedActor(el,img)
+ const walker=painted
  if(painted){
   el.showOriginal=()=>painted.hide()
   painted.rest()
-  paintedActor.load('walk')
+  paintedActor.prepare(el,'walk')
  }
  let walkNext=true
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -88,12 +88,11 @@ function homeCompanion(el){
  function petAt(x,y,direction){
   const now=performance.now()
   if(!active()||now-last<145)return
-  if(painted&&combo===3)painted.play('happy',painted.rest)
-  else if(painted)painted.pet()
-  else walker?.stop()
-  walkNext=true
   const fresh=now-last>1450
   combo=fresh?1:combo+1
+  if(painted&&combo===3)painted.play('happy',painted.rest)
+  else if(painted)painted.pet()
+  walkNext=true
   last=now
   const rect=field.getBoundingClientRect()
   heart(x-rect.left,y-rect.top,0)

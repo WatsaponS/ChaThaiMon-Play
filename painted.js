@@ -6,6 +6,19 @@ const paintedActor=(()=>{
   special:Array.from({length:24},(_,i)=>i),
   evolve:[0,1,2,3,4,5,6,7,12,13,8,9,10,11,14,15,16,17,18,19,20,21,22,23]
  }
+ // Indices 0–5 are gait drawings, 6–11 expression and gallop poses.
+ // 12–21 reuse the ten original painted actions, 22 is the next form.
+ const roster={
+  idle:[12,12,12,12,12,6,6,12,12,12,12,12],
+  walk:[0,1,2,3,4,5],
+  run:[10,0,1,2,11,5,3,10],
+  pet:[12,6,7,7,7,6,8,8,8,6,6,12],
+  happy:[12,6,8,8,16,9,9,9,16,8,6,12],
+  attack:[12,12,16,16,13,13,13,2,5,0,18,18,18,3,1,13,13,16,12,12],
+  special:[12,12,13,13,13,19,19,19,19,16,16,20,20,20,20,20,20,20,16,16,19,19,12,12],
+  evolve:[12,12,6,6,6,13,13,19,19,19,7,7,7,20,20,20,20,20,22,22,22,22,22,22]
+ }
+ const isChai=(i,r)=>i===0&&r===3
  const sheets=new Map()
  function load(name){
   if(!sheets.has(name)){
@@ -20,8 +33,14 @@ const paintedActor=(()=>{
   }
   return sheets.get(name)
  }
- const assets=name=>Promise.all((order[name]?[name+'A',name+'B']:[name]).map(load))
+ function assets(name,i=0,r=3){
+  if(isChai(i,r))return Promise.all((order[name]?[name+'A',name+'B']:[name]).map(load))
+  return Promise.all(['roster/'+i+'-'+r,'roster/base-'+i+'-'+r].map(load))
+ }
  function actor(el,img){
+  const breed=+img.dataset.breed, rank=+img.dataset.rank
+  const standard=!isChai(breed,rank)
+  const sequence=standard?roster:order
   const field=el.parentNode,layer=document.createElement('span')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   layer.setAttribute('aria-hidden','true')
@@ -54,11 +73,12 @@ const paintedActor=(()=>{
    const request=++token
    cancelAnimationFrame(raf)
    active=name
-   const pages=await assets(name)
+   const pages=await assets(name,breed,rank)
    if(request!==token)return
    if(!el.isConnected){done?.();return}
-   if(pages.some(p=>!p)){hide();done?.();return}
+   if(pages.some(p=>!p)){hide();if(!loop&&name!=='idle')done?.();return}
    const [fps,stride]=clips[name],size=resize(),width=field.clientWidth
+   const count=sequence[name]?.length||12
    const gap=Math.min(.5,(Math.max(size*.5,el.querySelector('.bubble')?94:0)+10)/width)
    const origin=position
    if(stride)dir=origin>.5?-1:origin<.5?1:-1
@@ -70,7 +90,7 @@ const paintedActor=(()=>{
     done?.();return
    }
    layer.style.display='block'
-   const count=order[name]?.length||12
+
    layer.style.scale=dir===1?'-1 1':'1'
    img.style.opacity='0';img.style.scale=dir===1?'-1 1':''
    layer.dataset.clip=name
@@ -84,7 +104,7 @@ const paintedActor=(()=>{
     // Hold the relaxed pose between glances.
     const time=loop&&name==='idle'?Math.min(frames%34,11):frames
     const index=reduced.matches?0:Math.floor(time)%count
-    const f=order[name]?.[index]??index
+    const f=sequence[name]?.[index]??index
     if(f!==previous){
      const page=Math.floor(f/12)
      if(previous<0||page!==Math.floor(previous/12))layer.style.backgroundImage='url("'+pages[page].src+'")'
@@ -92,7 +112,7 @@ const paintedActor=(()=>{
      layer.dataset.frame=index;previous=f
     }
     if(stride&&!reduced.matches){
-     position=origin+dir*Math.min(frames/12,cycles)*Math.min(1,available)*stride*size/width
+     position=origin+dir*Math.min(frames/count,cycles)*Math.min(1,available)*stride*size/width
      el.style.left=position*100+'%'
     }
     if(stride&&(field.clientWidth!==width||reduced.matches)){
@@ -115,7 +135,16 @@ const paintedActor=(()=>{
   }
   return {start,stop:center=>center?destroy():hide(),rest,pet,play,hide,destroy}
  }
- actor.matches=el=>el?.querySelector('img')?.matches('[data-breed="0"][data-rank="3"]')
+ actor.matches=el=>+el?.querySelector('img')?.dataset.rank>0
+ actor.describe=(i,r,key)=>{
+  const sequence=isChai(i,r)?order:roster
+  const poses=sequence[key]||Array.from({length:12},(_,n)=>n)
+  return {fps:clips[key][0],count:poses.length,unique:new Set(poses).size}
+ }
+ actor.prepare=(el,key)=>{
+  const img=el.querySelector('img')
+  return assets(key,+img.dataset.breed,+img.dataset.rank)
+ }
  actor.load=assets
  actor.once=async(el,state)=>{
   const a=actor(el,el.querySelector('img'))

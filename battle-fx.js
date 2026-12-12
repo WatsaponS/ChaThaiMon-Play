@@ -19,7 +19,7 @@ const battleFX=(()=>{
   canvas.setAttribute('aria-hidden','true');field.append(canvas);c.scale(ratio,ratio)
   let actor
   const move=magic?'special':'attack'
-  if(!reduced&&paintedActor.matches(from)&&(await paintedActor.load(move)).every(Boolean)){
+  if(!reduced&&paintedActor.matches(from)&&(await paintedActor.prepare(from,move)).every(Boolean)){
    actor=paintedActor(from,from.querySelector('img'))
   }
   const hit=magic?830:actor?555:452,end=hit+(magic?570:actor?485:440)

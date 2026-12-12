@@ -1,62 +1,140 @@
-<!doctype html><html lang="th"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ChaThaiMon • ห้องทดสอบภาพเคลื่อนไหว</title>
+<!doctype html><html lang="th"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ChaThaiMon • สมุดภาพเคลื่อนไหว</title>
 <link rel=stylesheet href="action.css"><link rel=icon href="art/crest.webp">
 <style>
-main{width:min(1140px,96%);text-align:center;margin:auto}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pair .field{aspect-ratio:1.45;min-height:0}
-.pair .pet{width:42%}
-.pair .pet img{animation:none}
-.pair article{padding:5px}
-h2{font-size:clamp(13px,2vw,20px);margin:8px 0}
-.buttons{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:16px auto}
-.buttons button{padding:6px 14px}
-button[aria-pressed=true]{background:#19605a;color:white}
-#label{margin:10px auto;font-weight:bold}
+main{width:min(1120px,96%);margin:auto;text-align:center}
+header{justify-content:space-between}
 a{color:#17524a}
-@media(max-width:600px){.pair{gap:3px}.pair .field{aspect-ratio:.98}.pair article{padding:2px}.pair .pet{width:53%}.buttons button{font-size:14px}header strong{font-size:20px}}
-</style>
-<main><header><strong><img src="art/crest.webp" alt="">ChaThai<span>Mon</span></strong><a href="index.html?watercolor&chai">ลองในเกม ↗</a></header>
-<h1>ชาไทย · พยัคฆ์เพลิง</h1>
-<div class=pair></div>
-<div class=buttons></div><div id=label></div>
-<small>ภาพซ้ายแสดงท่าเดิมที่ใกล้เคียงที่สุด · ภาพขวาใช้ภาพแยกเฟรม · แตะที่แมวเพื่อลูบ</small></main>
-<script src="leaf.js?v=3"></script><script src="garden-walk.js"></script><script src="painted.js"></script>
-<script>
-const pair=document.querySelector('.pair'),controls=document.querySelector('.buttons')
-const options={walk:'เดิน',run:'วิ่ง',idle:'ยืนนิ่ง',pet:'ลูบหัว',happy:'ดีใจ',attack:'โจมตี',special:'ท่าพิเศษ',evolve:'วิวัฒนาการ'}
-let generation=0,dispose=()=>{}
-for(const [key,label] of Object.entries(options)){
- const button=document.createElement('button')
- button.textContent=label;button.dataset.key=key
- button.onclick=()=>show(key);controls.append(button)
+.pick,.buttons,.pager{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin:12px auto}
+select,.pager button,.buttons button{padding:7px 15px;font:inherit;line-height:1.5}
+select{background:#fffbef;border:1px solid #bf995e;border-radius:16px;color:#153f41}
+button[aria-pressed=true]{color:white;background:#136359}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#pair .field{aspect-ratio:1.6;min-height:0}
+#pair .pet{width:41%}
+#pair .pet img{animation:none}
+#pair article{padding:6px}
+h1{margin:3px 0;font-size:clamp(20px,3vw,29px)}
+h2{font-size:clamp(13px,2vw,18px);margin:6px}
+#strip{display:grid;grid-template-columns:repeat(16,1fr);margin:14px 0;gap:4px}
+#strip button{display:block;padding:3px;min-width:0}
+#strip img{width:100%;display:block}
+#label{font-size:15px;margin:6px}
+#pair.single{grid-template-columns:minmax(0,720px);justify-content:center}
+#pair.single article:first-child{display:none}
+@media(max-width:690px){
+#strip{grid-template-columns:repeat(8,1fr)}
+#pair{gap:4px}#pair article{padding:3px}#pair .pet{width:50%}
+#pair .field{aspect-ratio:.94}#pair.single .field{aspect-ratio:1.35}
+header strong{font-size:19px}header a{font-size:13px}
+select,.pager button,.buttons button{padding:6px 9px;font-size:14px}
+.pager,.pick,.buttons{gap:5px}#label{font-size:13px}
 }
-async function show(key){
+</style>
+<main>
+<header><strong><img src="art/crest.webp" alt="">ChaThai<span>Mon</span></strong><a id=tryGame>ลองในเกม ↗</a></header>
+<h1 id=title></h1>
+<div class=pick><select id=breed aria-label="สายพันธุ์"></select><select id=rank aria-label="ร่าง"></select></div>
+<div id=pair></div>
+<div class=buttons id=moves></div>
+<div id=label></div>
+<div class=pager><button id=prev>‹ ก่อนหน้า</button><b id=count></b><button id=next>ถัดไป ›</button><button id=auto aria-pressed=false>ดูต่ออัตโนมัติ</button><button id=solo>ขยายภาพใหม่</button></div>
+<div id=strip></div>
+<small>แตะภาพเพื่อลูบ · ใช้ลูกศรซ้ายขวาเพื่อเปลี่ยนร่าง · ภาพเดิมใช้ท่าที่ใกล้เคียงที่สุด</small>
+<p><a href="index.html">กลับเกมหลัก</a></p>
+</main>
+<script src="roster-data.js"></script><script src="leaf.js?v=3"></script><script src="garden-walk.js"></script><script src="painted.js?v=6"></script>
+<script>
+const by=id=>document.getElementById(id)
+const options={walk:'เดิน',run:'วิ่ง',idle:'ยืนนิ่ง',pet:'ลูบหัว',happy:'ดีใจ',attack:'โจมตี',special:'ท่าพิเศษ',evolve:'วิวัฒนาการ'}
+const params=new URLSearchParams(location.search)
+let saved={}
+try{saved=JSON.parse(localStorage.getItem('chaiGalleryV1'))||{}}catch{}
+function choice(k,def,max){
+ const n=Number(params.get(k)??saved[k]??def)
+ return Number.isInteger(n)&&n>=0&&n<=max?n:def
+}
+let i=choice('breed',0,15),r=choice('rank',3,5)||3,key=params.get('move')||saved.move||'walk'
+if(!Object.hasOwn(options,key))key='walk'
+let generation=0,dispose=()=>{},automatic=false,timeout
+for(const [n,c] of cats.entries()){
+ by('breed').add(new Option(c[0]+' · '+c[1],n))
+ const b=document.createElement('button')
+ b.title=c[1];b.innerHTML='<img src="'+castPath(n,3)+'" alt="'+c[0]+'">'
+ b.onclick=()=>{i=n;show()};by('strip').append(b)
+}
+for(let n=1;n<=5;n++)by('rank').add(new Option(phases[n],n))
+for(const [move,label] of Object.entries(options)){
+ const button=document.createElement('button')
+ button.textContent=label;button.dataset.key=move
+ button.onclick=()=>{key=move;show()};by('moves').append(button)
+}
+by('breed').onchange=e=>{i=+e.target.value;show()}
+by('rank').onchange=e=>{r=+e.target.value;show()}
+function step(n){
+ const pos=(5*i+r-1+n+80)%80
+ i=Math.floor(pos/5);r=pos%5+1;show()
+}
+by('next').onclick=()=>step(1)
+by('prev').onclick=()=>step(-1)
+by('auto').onclick=()=>{
+ automatic=!automatic;by('auto').setAttribute('aria-pressed',String(automatic))
+ by('auto').textContent=automatic?'หยุดดูต่อ':'ดูต่ออัตโนมัติ';queue()
+}
+function queue(){
+ clearTimeout(timeout)
+ if(automatic)timeout=setTimeout(()=>document.hidden?queue():step(1),5500)
+}
+by('solo').onclick=()=>{
+ const single=by('pair').classList.toggle('single')
+ by('solo').textContent=single?'เทียบภาพเดิม':'ขยายภาพใหม่';show()
+}
+document.onkeydown=e=>{
+ if(e.target.tagName==='SELECT')return
+ if(['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowRight'?1:-1)
+}
+async function show(){
  const id=++generation
- dispose()
- for(const b of controls.children)b.setAttribute('aria-pressed',String(b.dataset.key===key))
- pair.innerHTML=['เดิม · 6acb3b6','ใหม่ · สีน้ำรายเฟรม'].map(title=>'<article><h2>'+title+'</h2><div class=field><div class=pet style="left:50%"><img class=painted data-breed=0 data-rank=3 src="Azure/cast/0-3-0.webp" alt="ชาไทย"></div></div></article>').join('')
+ dispose();clearTimeout(timeout)
+ by('title').textContent=cats[i][0]+' · '+forms[i][r]
+ by('breed').value=i;by('rank').value=r
+ by('tryGame').href='index.html?watercolor&chai&breed='+i+'&rank='+r
+ by('count').textContent=(i*5+r)+' / 80'
+ for(const [n,b] of Array.from(by('strip').children).entries())b.setAttribute('aria-pressed',String(i===n))
+ for(const b of by('moves').children)b.setAttribute('aria-pressed',String(b.dataset.key===key))
+ const selection={breed:i,rank:r,move:key}
+ try{localStorage.setItem('chaiGalleryV1',JSON.stringify(selection))}catch{}
+ try{history.replaceState(null,'','?'+new URLSearchParams(selection))}catch{}
+ const pair=by('pair')
+ pair.innerHTML=['เดิม · 6acb3b6','ใหม่ · สีน้ำรายเฟรม'].map(title=>'<article><h2>'+title+'</h2><div class=field><div class=pet style="left:50%"><img class=painted data-breed="'+i+'" data-rank="'+r+'" src="'+castPath(i,r,0)+'" alt="'+cats[i][0]+'"></div></div></article>').join('')
  const [a,b]=pair.querySelectorAll('.pet')
  const [left,right]=pair.querySelectorAll('img')
  const prev=gardenWalk(a,left),next=paintedActor(b,right)
  dispose=()=>{prev.stop(true);next.destroy()}
- const moving=['walk','run'].includes(key)
- const fps={walk:12,run:18,pet:12,idle:12,happy:16,attack:20,special:24,evolve:18}[key]
- const n=key==='attack'?20:['special','evolve'].includes(key)?24:12
- document.querySelector('#label').textContent=options[key]+' · '+n+' เฟรม · '+fps+' FPS'
- await Promise.all([preloadLeaf(0,3)[0].decode(),right.decode()])
- if(generation!==id)return
- const repeat=fn=>()=>{if(generation===id&&!matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(()=>{if(generation===id)fn()},420)}
+ const {fps,count,unique}=paintedActor.describe(i,r,key)
+ if(key==='evolve'&&r===5){
+  by('label').textContent='ร่างลับเป็นร่างสุดท้าย · เลือกร่างผู้พิทักษ์เพื่อดูการเปลี่ยนร่าง'
+  next.rest();queue();return
+ }
+ by('label').textContent=(key==='evolve'&&r===5?'ร่างสุดท้าย':options[key])+' · '+unique+' ภาพ · '+fps+' FPS · '+(i===0&&r===3?'ชุดต้นแบบ':'ชุดรวมสายพันธุ์')
+ const repeat=fn=>()=>{if(generation===id&&!matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(()=>{if(generation===id)fn()},500)}
  function old(){
-  if(moving)prev.start(repeat(old))
+  if(key==='walk'||key==='run')prev.start(repeat(old))
   else{
    leafPose(a,({happy:'play',attack:'swipe',special:'roar',pet:'cuddle',evolve:'charge'})[key]||'idle')
-   if(key==='evolve')left.animate([{filter:'brightness(1)'},{filter:'brightness(5)'},{filter:'brightness(1)'}],550)
-   setTimeout(repeat(old),1000*n/fps)
+   if(key==='evolve')left.animate([{filter:'brightness(1)'},{filter:'brightness(4)'},{filter:'brightness(1)'}],550)
+   setTimeout(repeat(old),1000*count/fps)
   }
  }
  function fresh(){next.play(key,repeat(fresh))}
- old();fresh()
+ try{
+  const [,pages]=await Promise.all([preloadLeaf(i,r)[0].decode(),paintedActor.prepare(b,key),right.decode()])
+  if(generation!==id)return
+  if(!pages.every(Boolean))throw Error()
+  if(!pair.classList.contains('single'))old()
+  fresh()
+ }catch{if(generation===id)by('label').textContent='โหลดภาพไม่ครบ แตะชื่อท่าเพื่อลองอีกครั้ง'}
+ if(generation===id)queue()
 }
-pair.onclick=()=>show('pet')
-show('walk')
+by('pair').onclick=()=>{key='pet';show()}
+show()
 </script></html>
