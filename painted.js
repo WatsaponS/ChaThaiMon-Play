@@ -1,4 +1,4 @@
-// A cel is always shown intact. Travel is measured in character widths per cycle.
+﻿// A cel is always shown intact. Travel is measured in character widths per cycle.
 const paintedActor=(()=>{
  const clips={idle:[12,0],walk:[12,.47],run:[18,1.05],pet:[12,0],happy:[16,0],attack:[20,0],special:[24,0],evolve:[18,0]}
  const order={
@@ -13,17 +13,31 @@ const paintedActor=(()=>{
   walk:[0,1,2,3,4,5],
   run:[10,0,1,2,11,5,3,10],
   pet:[12,6,7,7,7,6,8,8,8,6,6,12],
-  happy:[12,6,8,8,16,9,9,9,16,8,6,12],
-  attack:[12,12,16,16,13,13,13,2,5,0,18,18,18,3,1,13,13,16,12,12],
+  happy:[6,7,8,8,7,9,9,9,7,8,7,6],
+  attack:[12,12,16,16,13,13,13,13,16,17,18,18,18,17,13,13,13,16,12,12],
   special:[12,12,13,13,13,19,19,19,19,16,16,20,20,20,20,20,20,20,16,16,19,19,12,12],
-  evolve:[12,12,6,6,6,13,13,19,19,19,7,7,7,20,20,20,20,20,22,22,22,22,22,22]
+  evolve:[12,12,12,16,16,13,13,19,19,19,19,19,19,20,20,20,20,20,22,22,22,22,22,22]
  }
  const isChai=(i,r)=>i===0&&r===3
+ // Keep accessories and body type continuous where the expression sheet
+ // changes the costume. These variants use a paw lift instead of a blink.
+ function tracks(i,r){
+  if(isChai(i,r))return order
+  if(i===3&&r===3)return {...roster,
+   idle:[6,6,6,6,6,7,7,7,6,6,6,6],
+   pet:[6,6,7,7,7,7,8,8,8,7,6,6],
+   run:[0,1,2,3,4,5]}
+  if(i===4||i===6||i===14||i===3||r===5||celRegistration[i+'-'+r][6][0]>1.22)
+   return {...roster,idle:[12,12,12,12,16,16,16,16,16,12,12,12],
+    pet:[12,12,13,13,15,15,15,15,13,13,12,12],
+    happy:[12,16,16,13,17,17,17,17,13,16,16,12],run:roster.walk}
+  return roster
+ }
  const sheets=new Map()
  function load(name){
   if(!sheets.has(name)){
    const img=new Image()
-   img.src='paint/'+name+'.webp'
+   img.src='paint/'+name+'.webp'+(name.startsWith('roster/4-')?'?halo=1':'')
    const ready=img.decode().then(()=>{
     if(img.naturalWidth!==2048||img.naturalHeight!==1536)throw Error(name)
     return img
@@ -40,18 +54,18 @@ const paintedActor=(()=>{
  function actor(el,img){
   const breed=+img.dataset.breed, rank=+img.dataset.rank
   const standard=!isChai(breed,rank)
-  const sequence=standard?roster:order
+  const sequence=tracks(breed,rank)
   const field=el.parentNode,layer=document.createElement('span')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   layer.setAttribute('aria-hidden','true')
-  layer.style.cssText='display:none;position:absolute;bottom:0;left:50%;translate:-50% 0;pointer-events:none;background-size:400% 300%;background-repeat:no-repeat;filter:drop-shadow(0 3px 2px #34240c22)'
+  layer.style.cssText='display:none;position:absolute;bottom:0;left:50%;translate:-50% 0;pointer-events:none;transform-origin:50% 95.703125%;background-size:400% 300%;background-repeat:no-repeat;filter:drop-shadow(0 3px 2px #34240c22)'
   el.append(layer)
   const inBattle=field.classList.contains('fight')
   let token=0,raf,position=parseFloat(el.style.left)/100||.5,dir=inBattle&&!el.classList.contains('enemy')?1:-1,next='walk',active='',dead=false
   const resize=()=>{
    const size=Math.min(img.clientWidth,img.clientHeight)
    layer.style.width=layer.style.height=size+'px'
-   const gap=Math.min(.5,(size*.5+8)/field.clientWidth)
+   const gap=Math.min(.5,(size*.64+8)/field.clientWidth)
    if(inBattle)return size
    position=Math.max(gap,Math.min(1-gap,position))
    el.style.left=position*100+'%'
@@ -79,7 +93,7 @@ const paintedActor=(()=>{
    if(pages.some(p=>!p)){hide();if(!loop&&name!=='idle')done?.();return}
    const [fps,stride]=clips[name],size=resize(),width=field.clientWidth
    const count=sequence[name]?.length||12
-   const gap=Math.min(.5,(Math.max(size*.5,el.querySelector('.bubble')?94:0)+10)/width)
+   const gap=Math.min(.5,(Math.max(size*.64,el.querySelector('.bubble')?94:0)+10)/width)
    const origin=position
    if(stride)dir=origin>.5?-1:origin<.5?1:-1
    const limit=.5+dir*(.5-gap)
@@ -109,6 +123,10 @@ const paintedActor=(()=>{
      const page=Math.floor(f/12)
      if(previous<0||page!==Math.floor(previous/12))layer.style.backgroundImage='url("'+pages[page].src+'")'
      layer.style.backgroundPosition=(f%4*100/3)+'% '+(Math.floor((f%12)/4)*50)+'%'
+     const fitKey=standard?breed+'-'+rank:order[name]?name+(page?'B':'A'):name
+     const [scale,offset]=celRegistration[fitKey][standard?f:f%12]
+     // Whole cel only. CSS facing is applied outside this transform.
+     layer.style.transform='translateX('+(offset*100/512)+'%) scale('+scale+')'
      layer.dataset.frame=index;previous=f
     }
     if(stride&&!reduced.matches){
@@ -137,7 +155,7 @@ const paintedActor=(()=>{
  }
  actor.matches=el=>+el?.querySelector('img')?.dataset.rank>0
  actor.describe=(i,r,key)=>{
-  const sequence=isChai(i,r)?order:roster
+  const sequence=tracks(i,r)
   const poses=sequence[key]||Array.from({length:12},(_,n)=>n)
   return {fps:clips[key][0],count:poses.length,unique:new Set(poses).size}
  }
@@ -152,3 +170,4 @@ const paintedActor=(()=>{
  }
  return actor
 })()
+
