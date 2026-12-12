@@ -58,6 +58,7 @@ const sound = (() => {
     sequence.forEach((hz,i)=>tone(hz,hz,len,vol,'triangle',step*i))
   }
   function play(name,index=0){
+    if(name==='purr'&&!muted)enable()
     if(muted||!master)return
     switch(name){
       case 'click': tone(610,880,.075,.13);break
@@ -70,6 +71,13 @@ const sound = (() => {
       case 'bounce': tone(320+index*60,810,.14);tone(510,210,.15,.15,'sine',.24);break
       case 'punch': tone(155,46,.23,.6,'sine');tone(880,180,.12,.52,'noise');break
       case 'sleep': notes([523,392,330].slice(index,index+1),0,.52,.13);tone(370,180,.43,.08,'noise');break
+      case 'purr':
+        for(let i=0;i<14;i++){
+          const pitch=96+index*14+7*Math.sin(i*.42)
+          tone(pitch,pitch*.88,.082,.071,'triangle',i*.044)
+          tone(pitch*2,pitch*1.8,.065,.026,'sine',i*.044)
+        }
+        break
       case 'happy': notes([659,988],.09);break
       case 'level': notes([523,659,784,1047,1318],.082,.35);break
       case 'battle': notes([196,294,392,587],.085);tone(150,45,.33,.4);break

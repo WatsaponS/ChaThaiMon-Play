@@ -5,6 +5,7 @@ const $=selector=>document.querySelector(selector)
 const colors=['#ff6522','#15cfff','#e56dff','#79db32','#ffbd28','#8ddaff','#9858ff','#ff4217','#d39454','#ffca15','#ff546e','#5dadff','#fd4763','#20d5ba','#945cec','#7ae561']
 let busy=false
 function lock(on){
+ if(on)document.querySelector('.pet')?.stopCompanion?.()
  busy=on
  document.querySelectorAll('main button:not(#sound):not(#music)').forEach(b=>b.disabled=on)
 }
