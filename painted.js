@@ -173,7 +173,18 @@ const paintedActor=(()=>{
   let token=0,raf,idleTimer,position=parseFloat(el.style.left)/100||.5,dir=inBattle&&!el.classList.contains('enemy')?1:-1,next='walk',active='',dead=false
   const form=breed+'-'+rank
   const contacts=footfalls[form]
-  const clearance=(size,width)=>Math.min(.5,(Math.max(size*.64,el.querySelector('.bubble')?94:0)+10)/width)
+  const bubble=el.querySelector('.bubble')
+  const garden=contacts&&!inBattle&&bubble
+  // The widest idle, walk, pet and happy drawings reach 59.6% of
+  // the cell from centre. Reserve the same bounds for every pose.
+  // On narrow lawns fit one full stride plus both margins, rather
+  // than shortening the travel under the planted foot.
+  const margin=garden ? .60 : .64,pad=garden?4:10
+  if(garden){
+   const stride=contacts.at(-1)*revisions[form]/512
+   el.style.maxWidth='calc((100% - '+(2*pad+2)+'px) / '+(2*margin+stride)+')'
+  }
+  const clearance=(size,width)=>Math.min(.5,(Math.max(size*margin,bubble?94:0)+pad)/width)
   // On a narrow lawn the first full stride may not fit between center
   // and the left edge. Give it room before the first painting appears.
   if(!inBattle&&contacts&&position===.5&&!reduced.matches&&(!el.dataset.mood||el.dataset.mood==='well')){
@@ -188,7 +199,7 @@ const paintedActor=(()=>{
   const resize=()=>{
    const size=Math.min(img.clientWidth,img.clientHeight)
    layer.style.width=layer.style.height=size+'px'
-   const gap=Math.min(.5,(size*.64+8)/field.clientWidth)
+   const gap=garden?clearance(size,field.clientWidth):Math.min(.5,(size*.64+8)/field.clientWidth)
    if(inBattle)return size
    position=Math.max(gap,Math.min(1-gap,position))
    el.style.left=position*100+'%'
