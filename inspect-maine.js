@@ -1,18 +1,30 @@
-﻿// compare.html keeps 768ddd9 as a read-only baseline for this one form.
-function inspectMaine(key,ready){
+// Both the game and inspector resolve sheet coordinates through paintedActor.
+// The Maine Coon pilot uses whole files and retains its older historical baseline.
+function inspectFrames(i,r,key,ready){
+ const pilot=maine.main(i,r)
+ const revised=paintedActor.revised(i,r)
+ const changed=revised&&['walk','run','idle','pet','happy'].includes(key)
+ const sheetURL=cel=>'paint/'+cel.file+'.webp'
+ const drawCell=(el,cel)=>paintedActor.showCel(el,cel,sheetURL(cel))
  const pair=document.getElementById('pair'),label=document.getElementById('label')
  pair.classList.add('inspection')
- const clip=maine.clips[key],old=paintedActor.previous(key)
+ const clip=pilot?maine.clips[key]:paintedActor.inspect(i,r,key)
+ const old=pilot?paintedActor.previous(key):paintedActor.inspect(i,r,key,true)
  const total=clip.frames.length
  let active=true,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
  let elapsed=0,last=0,raf,current=-1
- const cards=['ต้นฉบับ · Master','ก่อนแก้ · 768ddd9','ภาพใหม่ · ตรวจเอกลักษณ์']
+ const cards=['ต้นฉบับ · Master',pilot?'ก่อนแก้ · 768ddd9':'ก่อนแก้ · 247b79c',pilot||changed?'ภาพใหม่ · ตรวจเอกลักษณ์':'ภาพที่ใช้ในเกม']
  pair.innerHTML=cards.map((text,n)=>'<article><h2>'+text+'</h2><div class="proofStage"><div class="proofBody"><img alt="" class="proofImage"><div class="guide"></div></div></div></article>').join('')
- const [master,prior,frame]=pair.querySelectorAll('.proofImage')
- master.src='Azure/maine/frames/0.png'
- master.alt='ใบเตย ร่างนักสู้ ต้นฉบับ'
- const ghost=document.createElement('img')
- ghost.alt='';ghost.className='ghost';frame.after(ghost)
+ let [master,prior,frame]=pair.querySelectorAll('.proofImage')
+ master.src=pilot?'Azure/maine/frames/0.png':castPath(i,r,0)
+ master.alt=cats[i][0]+' '+forms[i][r]+' ต้นฉบับ'
+ if(!pilot){
+  const sheet=document.createElement('span')
+  sheet.className='proofImage oldSheet'
+  frame.replaceWith(sheet);frame=sheet
+ }
+ const ghost=document.createElement(pilot?'img':'span')
+ ghost.alt='';ghost.className=pilot?'ghost':'ghost oldSheet';frame.after(ghost)
  const previous=document.createElement('div')
  previous.className='oldSheet'
  prior.replaceWith(previous)
@@ -27,15 +39,29 @@ function inspectMaine(key,ready){
  const warn=text=>{issues.add(text);warning.textContent=Array.from(issues).join(' · ')}
  q('zoom').onchange=e=>pair.style.setProperty('--zoom',e.target.value)
  master.onerror=()=>warn('โหลดต้นฉบับไม่ได้')
- if(key==='run'||key==='walk')warn('กำลังตรวจจังหวะก้าวและการวางเท้า')
- if(key==='evolve')warn('แสดงช่วงก่อนเปลี่ยนร่าง')
- if(key==='attack')warn('ตรวจจุดกระทบที่เฟรม 10')
+ if(!pilot&&!changed)warn('ท่านี้ใช้ภาพชุดเดิมทั้งสองช่อง')
+ if(revised&&key==='run')warn('ใช้ภาพท่าเดินที่เร่งจังหวะ')
+ if(pilot&&(key==='run'||key==='walk'))warn('กำลังตรวจจังหวะก้าวและการวางเท้า')
+ if(pilot&&key==='evolve')warn('แสดงช่วงก่อนเปลี่ยนร่าง')
+ if(pilot&&key==='attack')warn('ตรวจจุดกระทบที่เฟรม 10')
 
+ if(!pilot&&signature(i,r)){
+  const swap=document.createElement('button')
+  let standing=true
+  swap.textContent='ใช้ภาพประจำตัว'
+  swap.onclick=()=>{
+   standing=!standing
+   master.src=standing?castPath(i,r,0):castPath(i,r)
+   swap.textContent=standing?'ใช้ภาพประจำตัว':'ใช้ภาพยืน'
+   draw(current,true)
+  }
+  q('lines').parentNode.parentNode.append(swap)
+ }
  const status=()=>{q('togglePlay').textContent=playing?'หยุด':'เล่น'}
  // Care and defensive reactions used Azure frames, not the roster atlas.
  const careKeys={eat:['lower','dip','bite','chew','rise'],sleep:['sleep'],guard:['guard'],hit:['hit']}[key]
  const baseline=careKeys?careKeys.flatMap(k=>leafClips[k].map(([cel])=>cel)):old.frames
- const oldSrc=f=>careKeys?leafDir+f+'.png':'paint/roster/'+(f<12?'':'base-')+'3-3.webp'
+ const oldSrc=f=>!pilot?sheetURL(f):careKeys?leafDir+f+'.png':'paint/roster/'+(f<12?'':'base-')+'3-3.webp'
  const preload=[...new Set(baseline.map(oldSrc))].map(path=>{
   const im=new Image()
   im.src=path
@@ -52,15 +78,25 @@ function inspectMaine(key,ready){
   if(n===current&&!force||n<0)return
   current=n
   const src=clip.frames[n]
-  frame.src=maine.src(src)
-  frame.alt='เฟรมที่ '+(n+1)+' จาก '+total
+  if(pilot)frame.src=maine.src(src)
+  else drawCell(frame,src)
+  frame.setAttribute('aria-label','เฟรมที่ '+(n+1)+' จาก '+total)
   frame.dataset.clip=key;frame.dataset.frame=n
   const which=q('onion').value
   ghost.hidden=which==='none';ghost.toggleAttribute('data-master',which==='ref')
-  if(!ghost.hidden)ghost.src=which==='ref'?master.src:maine.src(which==='rest'?'anchor':clip.frames[(n+total-1)%total])
+  if(!ghost.hidden){
+   const prev=clip.frames[(n+total-1)%total]
+   if(pilot)ghost.src=which==='ref'?master.src:maine.src(which==='rest'?'anchor':prev)
+   else if(which==='ref'){
+    ghost.style.backgroundImage='url("'+master.src+'")'
+    ghost.style.backgroundSize='100% 100%'
+    ghost.style.transform='none'
+   }else drawCell(ghost,which==='rest'?paintedActor.inspect(i,r,'idle').frames[0]:prev)
+  }
   const f=baseline[Math.floor(n/total*baseline.length)]
   previous.style.backgroundImage='url("'+oldSrc(f)+'")'
-  if(!careKeys){
+  if(!pilot)drawCell(previous,f)
+  else if(!careKeys){
    previous.style.backgroundPosition=(f%4*100/3)+'% '+Math.floor((f%12)/4)*50+'%'
    const [scale,dx]=celRegistration['3-3'][f]
    previous.style.transform='translateX('+(dx/512*100)+'%) scale('+scale+')'
@@ -76,9 +112,15 @@ function inspectMaine(key,ready){
  }
  clip.frames.forEach((id,n)=>{
   const b=document.createElement('button')
-  b.innerHTML='<img src="'+maine.src(id)+'" alt="">'+(n+1)
+  if(pilot)b.innerHTML='<img src="'+maine.src(id)+'" alt="">'+(n+1)
+  else{
+   const thumb=document.createElement('span')
+   thumb.className='filmCell'
+   drawCell(thumb,id)
+   b.append(thumb,n+1)
+  }
   b.setAttribute('aria-label','เฟรมที่ '+(n+1))
-  b.title=id+'.webp'
+  b.title=pilot?id+'.webp':sheetURL(id)+' #'+id.cell
   b.onclick=()=>seek(n)
   film.append(b)
  })
@@ -102,9 +144,10 @@ function inspectMaine(key,ready){
   schedule()
  }
  status();draw(0)
- Promise.all([maine.prepare(key),...preload]).then(([list])=>{
+ const assets=pilot?maine.prepare(key):paintedActor.load(key,i,r)
+ Promise.all([assets,...preload]).then(([list])=>{
   if(!active)return
-  if(list.some(im=>!im||im.naturalWidth!==512||im.naturalHeight!==512))warn('ภาพไม่ครบหรือขนาดไม่ใช่ 512 × 512')
+  if(list.some(im=>!im||pilot&&(im.naturalWidth!==512||im.naturalHeight!==512)))warn('ภาพไม่ครบหรือขนาดไม่ใช่ 512 × 512')
   if(list.every(Boolean)){
    label.textContent=total+' เฟรม · '+clip.fps+' FPS · กด , หรือ . เพื่อเลื่อนทีละเฟรม'
    loaded=true;schedule()
