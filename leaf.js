@@ -36,17 +36,34 @@ function castPath(i,r,cel=signature(i,r)){
  if(useLeaf(i,r))return maine.src(maineData.map[cel]||'anchor')
  return 'Azure/cast/'+i+'-'+r+'-'+cel+'.webp'
 }
-function preloadLeaf(i,r){
+function preloadLeaf(i,r,ids=[0]){
  const key=i+'-'+r
- if(!castCache.has(key)){
-  const count=!r||useLeaf(i,r)?1:10
-  const list=Array.from({length:count},(_,id)=>{
-   const img=new Image();img.src=castPath(i,r,id);return img
-  })
+ let list=castCache.get(key)
+ if(!list){
   if(castCache.size>=4)castCache.delete(castCache.keys().next().value)
-  castCache.set(key,list)
+  castCache.set(key,list=[])
  }
- return castCache.get(key)
+ for(const id of !r||useLeaf(i,r)?[0]:ids){
+  if(list[id])continue
+  const img=list[id]=new Image()
+  img.onerror=()=>{if(list[id]===img)delete list[id]}
+  img.src=castPath(i,r,id)
+ }
+ return list
+}
+const careClips=[['lower','dip','bite','chew','rise'],['ready','play'],['ready','swipe'],['settle','sleep','wake']]
+async function prepareLeafCare(i,r,action){
+ if(useLeaf(i,r))return maine.prepareCare(action)
+ if(!careClips[action])return
+ const ids=new Set(careClips[action].flatMap(key=>castClips[key].map(([id])=>id)))
+ const list=preloadLeaf(i,r,ids)
+ let timer
+ try{
+  await Promise.race([
+   Promise.allSettled([...ids].map(id=>list[id].decode?.())),
+   new Promise(resolve=>{timer=setTimeout(resolve,1800)})
+  ])
+ }finally{clearTimeout(timer)}
 }
 function leafPose(el,key='idle'){
  el.showOriginal?.()
@@ -54,17 +71,19 @@ function leafPose(el,key='idle'){
  const i=Number(image.dataset.breed),r=Number(image.dataset.rank)
  if(!r)return false
  if(useLeaf(i,r))return maine.pose(el,key)
- const list=preloadLeaf(i,r)
- const frames=(useLeaf(i,r)?leafClips:castClips)[key]||[[0,1]],start=performance.now()
+ const frames=castClips[key]||[[0,1]]
+ const list=preloadLeaf(i,r,frames.map(([id])=>id)),start=performance.now()
  cancelAnimationFrame(image.pending)
  function tick(now){
   if(!image.isConnected)return
   let t=now-start,index=0
   while(index<frames.length-1&&t>=frames[index][1])t-=frames[index++][1]
-  const id=frames[index][0]||signature(i,r)
-  if(image.dataset.cel!==String(id)){
-   image.dataset.cel=id;image.src=list[id].src
+  // Cel 0 is a real standing pose. Portrait signatures include defensive and casting poses.
+  const id=frames[index][0],source=list[id]
+  if(source&&image.src!==source.src){
+   image.src=source.getAttribute('src')
   }
+  if(source)image.dataset.cel=id
   if(index<frames.length-1)image.pending=requestAnimationFrame(tick)
  }
  tick(start)

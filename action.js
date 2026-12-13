@@ -40,10 +40,9 @@ async function care(k,meal){
  if(k===2&&(p.food<15||p.energy<20))return sound('warn'),home('ต้องอิ่ม 15 และมีพลัง 20 ก่อนนะ')
  if(k===1&&p.energy<5)return sound('warn'),home('ขอพักก่อนนะ')
  lock(true)
- if(useLeaf(data.id,p.rank)){
-  say(cat,'รอสักครู่นะ…')
-  await maine.prepareCare(k)
- }
+ const loading=setTimeout(()=>say(cat,'รอสักครู่นะ…'),160)
+ try{await prepareLeafCare(data.id,p.rank,k)}
+ finally{clearTimeout(loading)}
  let [img,name,f,e,j]=foods[meal??0]
  if(!k){
   say(cat,name+' หอมจัง!')
