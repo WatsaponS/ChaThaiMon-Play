@@ -30,6 +30,7 @@
 .proofBody{transform:scale(var(--zoom,1));transform-origin:42% 49%}
 #pair.inspection article{min-width:0}
 #film button{min-width:0}
+#film .restCel:not([aria-pressed=true]){background:#e2efe2;border-color:#599385;color:#174f49}
 #scrubber select{font:inherit;padding:5px}
 #warnings{color:#864425}
 .proofStage{cursor:pointer}

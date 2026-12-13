@@ -1,5 +1,5 @@
 <!doctype html><html lang="th"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ChaThaiMon • สมุดภาพเคลื่อนไหว</title>
-<link rel=stylesheet href="action.css"><link rel=stylesheet href="inspect-maine.css?v=3"><link rel=icon href="art/crest.webp">
+<link rel=stylesheet href="action.css"><link rel=stylesheet href="inspect-maine.css?v=4"><link rel=icon href="art/crest.webp">
 <style>
 main{width:min(1120px,96%);margin:auto;text-align:center}
 header{justify-content:space-between}
@@ -46,7 +46,7 @@ select,.pager button,.buttons button{padding:6px 9px;font-size:14px}
 <small>แตะภาพเพื่อลูบ · ใช้ลูกศรซ้ายขวาเพื่อเปลี่ยนร่าง · ภาพเดิมใช้ท่าที่ใกล้เคียงที่สุด</small>
 <p><a href="index.html">กลับเกมหลัก</a></p>
 </main>
-<script src="inspect-maine.js?v=6"></script><script src="roster-data.js"></script><script src="paint/maine/clips.js"></script><script src="maine.js?v=3"></script><script src="leaf.js?v=10"></script><script src="garden-walk.js"></script><script src="registration.js?v=1"></script><script src="painted.js?v=20"></script>
+<script src="inspect-maine.js?v=7"></script><script src="roster-data.js"></script><script src="paint/maine/clips.js"></script><script src="maine.js?v=3"></script><script src="leaf.js?v=10"></script><script src="garden-walk.js"></script><script src="registration.js?v=1"></script><script src="painted.js?v=20"></script>
 <script>
 const by=id=>document.getElementById(id)
 const options={walk:'เดิน',run:'วิ่ง',idle:'ยืนนิ่ง',pet:'ลูบหัว',happy:'ดีใจ',attack:'โจมตี',special:'ท่าพิเศษ',evolve:'วิวัฒนาการ'}
@@ -61,6 +61,7 @@ function choice(k,def,max){
 }
 let i=choice('breed',0,15),r=choice('rank',3,5)||3,key=params.get('move')||saved.move||'walk'
 if(!Object.hasOwn(options,key))key='walk'
+let transitions=params.get('transitions')==='1'
 let inspection=params.has('inspect')?params.get('inspect')==='1':saved.inspect
 by('inspect').onclick=()=>{inspection=!(inspection??paintedActor.revised(i,r));show()}
 // Build the short review list from the same data used by playback.
@@ -167,6 +168,7 @@ async function show(){
  if(inspection!==undefined)selection.inspect=Number(inspection)
  try{localStorage.setItem('chaiGalleryV1',JSON.stringify(selection))}catch{}
  if(focused)selection.focus=1
+ if(transitions)selection.transitions=1
  try{history.replaceState(null,'','?'+new URLSearchParams(selection))}catch{}
  if(proof||timed||inspect&&!(key==='evolve'&&r===5)){
   by('label').textContent='กำลังโหลดภาพ…'

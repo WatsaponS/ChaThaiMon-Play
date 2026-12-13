@@ -21,7 +21,7 @@ function inspectCast(i,r,key){
  }
  return {frames,before,starts,duration}
 }
-let previewMatte='garden'
+let previewMatte='garden',previewRate='1'
 function inspectFrames(i,r,key,ready){
  const pilot=maine.main(i,r)
  const revised=paintedActor.revised(i,r)
@@ -36,9 +36,20 @@ function inspectFrames(i,r,key,ready){
  }
  const pair=document.getElementById('pair'),label=document.getElementById('label')
  pair.classList.add('inspection')
- const clip=pilot?maine.clips[key]:cast||paintedActor.inspect(i,r,key)
+ // Optional bookends let reviewers inspect the change to and from the
+ // actual neutral drawing without adding any duplicate frames to the game.
+ const eligible=key!=='idle'&&key!=='evolve'
+ const bookends=eligible&&transitions
+ const action=pilot?maine.clips[key]:cast||paintedActor.inspect(i,r,key)
  const old=pilot?paintedActor.previous(key):cast?{frames:cast.before}:paintedActor.inspect(i,r,key,true)
+ const neutral=pilot?maine.clips.idle.frames[0]:paintedActor.inspect(i,r,'idle').frames[0]
+ const clip=bookends?{...action,frames:[neutral,...action.frames,neutral]}:action
  const total=clip.frames.length
+ const atRest=n=>bookends&&(n===0||n===total-1)
+ const poseLabel=n=>atRest(n)?(n?'กลับท่ายืน':'ก่อนออกท่า'):'เฟรมที่ '+(n+(bookends?0:1))+' จาก '+action.frames.length
+ // Each neutral stop lasts half a second at 1x. Keep the clip's native
+ // frame times between stops, including variable holds during care.
+ const starts=bookends?[0,...action.frames.map((_,n)=>500+(cast?cast.starts[n]:1000*n/action.fps)),500+(cast?cast.duration:1000*action.frames.length/action.fps)]:null
  let active=true,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
  let elapsed=0,last=0,raf,current=-1
  const cards=['ต้นฉบับ · Master',pilot?'ก่อนแก้ · 768ddd9':'ก่อนแก้ · 247b79c',cast?'ท่าที่ใช้ในเกม':pilot||changed?'ภาพใหม่ · ตรวจเอกลักษณ์':'ภาพที่ใช้ในเกม']
@@ -62,6 +73,21 @@ function inspectFrames(i,r,key,ready){
  pair.after(panel)
  const q=id=>panel.querySelector('#'+id)
  const film=q('film')
+ q('rate').value=previewRate
+ q('rate').onchange=e=>{previewRate=e.target.value}
+ if(eligible){
+  const toggle=document.createElement('label')
+  toggle.innerHTML='<input type=checkbox id=transitions> ยืนก่อนและหลังออกท่า'
+  const input=toggle.firstElementChild
+  input.checked=transitions
+  input.onchange=()=>{
+   transitions=input.checked
+   holdSelection()
+   show()
+   document.getElementById('transitions')?.focus({preventScroll:true})
+  }
+  q('lines').parentNode.before(toggle)
+ }
  q('matte').value=pair.dataset.matte=previewMatte
  q('matte').onchange=e=>{previewMatte=pair.dataset.matte=e.target.value}
  const warning=q('warnings')
@@ -93,7 +119,8 @@ function inspectFrames(i,r,key,ready){
  const careKeys=pilot&&{eat:['lower','dip','bite','chew','rise'],sleep:['sleep'],guard:['guard'],hit:['hit']}[key]
  const baseline=careKeys?careKeys.flatMap(k=>leafClips[k].map(([cel])=>cel)):old.frames
  const oldSrc=f=>!pilot?sheetURL(f):careKeys?leafDir+f+'.png':'paint/roster/'+(f<12?'':'base-')+'3-3.webp'
- const preload=[...new Set(baseline.map(oldSrc))].map(path=>{
+ const oldNeutral=bookends?(pilot?(careKeys?0:paintedActor.previous('idle').frames[0]):paintedActor.inspect(i,r,'idle',true).frames[0]):null
+ const preload=[...new Set((bookends?[...baseline,oldNeutral]:baseline).map(oldSrc))].map(path=>{
   const im=new Image()
   im.src=path
   return im.decode().catch(()=>warn('โหลดภาพก่อนแก้ไม่ครบ'))
@@ -111,8 +138,8 @@ function inspectFrames(i,r,key,ready){
   const src=clip.frames[n]
   if(pilot)frame.src=maine.src(src)
   else drawCell(frame,src)
-  frame.setAttribute('aria-label','เฟรมที่ '+(n+1)+' จาก '+total)
-  frame.dataset.clip=key;frame.dataset.frame=n
+  frame.setAttribute('aria-label',poseLabel(n))
+  frame.dataset.clip=atRest(n)?'idle':key;frame.dataset.frame=n
   const which=q('onion').value
   ghost.hidden=which==='none';ghost.toggleAttribute('data-master',which==='ref')
   if(!ghost.hidden){
@@ -124,7 +151,7 @@ function inspectFrames(i,r,key,ready){
     ghost.style.transform='none'
    }else drawCell(ghost,which==='rest'?(cast?{path:castPath(i,r,0)}:paintedActor.inspect(i,r,'idle').frames[0]):prev)
   }
-  const f=baseline[Math.floor(n/total*baseline.length)]
+  const f=atRest(n)?oldNeutral:baseline[Math.floor((n-(bookends?1:0))/action.frames.length*baseline.length)]
   previous.style.backgroundImage='url("'+oldSrc(f)+'")'
   if(!pilot)drawCell(previous,f)
   else if(!careKeys){
@@ -133,24 +160,26 @@ function inspectFrames(i,r,key,ready){
    previous.style.transform='translateX('+(dx/512*100)+'%) scale('+scale+')'
   }
   q('seek').value=n
-  q('frameNo').value=(n+1)+' / '+total+(cast?' · '+src.hold+' ms':'')
+  q('frameNo').value=atRest(n)?poseLabel(n):(n+(bookends?0:1))+' / '+action.frames.length+(cast?' · '+src.hold+' ms':'')
   for(const [j,b] of Array.from(film.children).entries())b.setAttribute('aria-pressed',String(j===n))
  }
  function seek(n){
   holdSelection();playing=false;status();schedule()
   const t=(n+total)%total
-  elapsed=cast?cast.starts[t]:(t+.00001)*1000/clip.fps;draw(t)
+  elapsed=bookends?starts[t]:cast?cast.starts[t]:(t+.00001)*1000/clip.fps;draw(t)
  }
  clip.frames.forEach((id,n)=>{
   const b=document.createElement('button')
-  if(pilot)b.innerHTML='<img src="'+maine.src(id)+'" alt="">'+(n+1)
+  const number=atRest(n)?'ยืน':n+(bookends?0:1)
+  if(atRest(n))b.classList.add('restCel')
+  if(pilot)b.innerHTML='<img src="'+maine.src(id)+'" alt="">'+number
   else{
    const thumb=document.createElement('span')
    thumb.className='filmCell'
    drawCell(thumb,id)
-   b.append(thumb,n+1)
+   b.append(thumb,number)
   }
-  b.setAttribute('aria-label','เฟรมที่ '+(n+1))
+  b.setAttribute('aria-label',poseLabel(n))
   b.title=pilot?id+'.webp':id.path||sheetURL(id)+' #'+id.cell
   b.onclick=()=>seek(n)
   film.append(b)
@@ -170,7 +199,11 @@ function inspectFrames(i,r,key,ready){
   if(!active)return
   if(playing&&!document.hidden&&last)elapsed+=Math.min(100,now-last)*Number(q('rate').value)
   last=now
-  if(cast){
+  if(bookends){
+   const ms=elapsed%(starts[total-1]+500)
+   const next=starts.findIndex(t=>t>ms)
+   draw(next<0?total-1:next-1)
+  }else if(cast){
    const ms=elapsed%(cast.duration+500)
    const next=cast.starts.findIndex(t=>t>ms)
    draw(next<0?total-1:next-1)
@@ -181,16 +214,18 @@ function inspectFrames(i,r,key,ready){
   schedule()
  }
  status();draw(0)
- const assets=pilot?maine.prepare(key):cast?Promise.all([...new Set(clip.frames.map(sheetURL))].map(path=>{
+ const assets=pilot?maine.prepare(key):cast?Promise.all([...new Set(action.frames.map(sheetURL))].map(path=>{
   const im=new Image()
   im.src=path
   return im.decode().then(()=>im).catch(()=>null)
  })):paintedActor.load(key,i,r)
- Promise.all([assets,...preload]).then(([list])=>{
+ const idle=bookends?paintedActor.load('idle',i,r):[]
+ Promise.all([assets,idle,...preload]).then(([poses,rest])=>{
+  const list=poses.concat(rest)
   if(!active)return
   if(list.some(im=>!im||pilot&&(im.naturalWidth!==512||im.naturalHeight!==512)))warn('ภาพไม่ครบหรือขนาดไม่ใช่ 512 × 512')
   if(list.every(Boolean)){
-   label.textContent=cast?total+' จังหวะ · '+cast.duration+' ms · กด , หรือ . เพื่อเลื่อนทีละภาพ':total+' เฟรม · '+clip.fps+' FPS · กด , หรือ . เพื่อเลื่อนทีละเฟรม'
+   label.textContent=cast?action.frames.length+' จังหวะ · '+cast.duration+' ms · กด , หรือ . เพื่อเลื่อนทีละภาพ':action.frames.length+' เฟรม · '+clip.fps+' FPS · กด , หรือ . เพื่อเลื่อนทีละเฟรม'
    loaded=true;schedule()
   }else label.textContent='โหลดภาพไม่ครบ'
   ready()
