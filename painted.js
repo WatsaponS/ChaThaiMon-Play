@@ -36,6 +36,8 @@ const paintedActor=(()=>{
  // Native three-column walk plates. Most forms share drawings at two speeds. Other actions
  // stay with the original, costume-matched base poses.
  const revisions={
+  '2-2':.99,
+  '2-1':.88,
   '14-1':.9,
   '13-2':.99,
   '2-3':1.09,
@@ -55,6 +57,8 @@ const paintedActor=(()=>{
  // Cumulative distance in 512px cell space at each forepaw contact.
  // The last value includes the transfer back to the first supporting leg.
  const footfalls={
+  '2-2':[0,23,48,63,92,110,125,173,183,195,208,242,257],
+  '2-1':[0,29,60,69,80,91,106,137,153,169,181,194,209],
   '14-1':[0,26,77,90,100,108,123,172,183,195,205,224,244],
   '13-2':[0,53,72,106,115,124,139,194,225,231,239,254,275],
   '2-3':[0,37,68,84,98,122,140,163,202,239,242,247,270],
