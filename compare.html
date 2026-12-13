@@ -43,7 +43,7 @@ select,.pager button,.buttons button{padding:6px 9px;font-size:14px}
 <small>แตะภาพเพื่อลูบ · ใช้ลูกศรซ้ายขวาเพื่อเปลี่ยนร่าง · ภาพเดิมใช้ท่าที่ใกล้เคียงที่สุด</small>
 <p><a href="index.html">กลับเกมหลัก</a></p>
 </main>
-<script src="inspect-maine.js?v=3"></script><script src="roster-data.js"></script><script src="paint/maine/clips.js"></script><script src="maine.js?v=3"></script><script src="leaf.js?v=9"></script><script src="garden-walk.js"></script><script src="registration.js?v=1"></script><script src="painted.js?v=13"></script>
+<script src="inspect-maine.js?v=4"></script><script src="roster-data.js"></script><script src="paint/maine/clips.js"></script><script src="maine.js?v=3"></script><script src="leaf.js?v=10"></script><script src="garden-walk.js"></script><script src="registration.js?v=1"></script><script src="painted.js?v=13"></script>
 <script>
 const by=id=>document.getElementById(id)
 const options={walk:'เดิน',run:'วิ่ง',idle:'ยืนนิ่ง',pet:'ลูบหัว',happy:'ดีใจ',attack:'โจมตี',special:'ท่าพิเศษ',evolve:'วิวัฒนาการ'}
@@ -101,8 +101,7 @@ async function show(){
  const id=++generation
  dispose();clearTimeout(timeout)
  const proof=maine.main(i,r)
- if(!proof&&Object.hasOwn(extra,key))key='idle'
- for(const b of by('moves').children)if(Object.hasOwn(extra,b.dataset.key))b.style.display=proof?'':'none'
+ const timed=Object.hasOwn(extra,key)
  by('title').textContent=cats[i][0]+' · '+forms[i][r]
  by('breed').value=i;by('rank').value=r
  by('tryGame').href='index.html?watercolor&chai&breed='+i+'&rank='+r
@@ -110,14 +109,14 @@ async function show(){
  for(const [n,b] of Array.from(by('strip').children).entries())b.setAttribute('aria-pressed',String(i===n))
  for(const b of by('moves').children)b.setAttribute('aria-pressed',String(b.dataset.key===key))
  const inspect=inspection??paintedActor.revised(i,r)
- by('views').hidden=proof
- by('views').style.display=proof?'none':''
+ by('views').hidden=proof||timed
+ by('views').style.display=proof||timed?'none':''
  by('inspect').textContent=inspect?'ดูการเคลื่อนที่ในฉาก':'ตรวจทีละเฟรม'
  const selection={breed:i,rank:r,move:key}
  if(inspection!==undefined)selection.inspect=Number(inspection)
  try{localStorage.setItem('chaiGalleryV1',JSON.stringify(selection))}catch{}
  try{history.replaceState(null,'','?'+new URLSearchParams(selection))}catch{}
- if(proof||inspect&&!(key==='evolve'&&r===5)){
+ if(proof||timed||inspect&&!(key==='evolve'&&r===5)){
   by('label').textContent='กำลังโหลดภาพ…'
   dispose=inspectFrames(i,r,key,()=>{if(generation===id)queue()})
   return

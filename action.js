@@ -50,21 +50,21 @@ async function care(k,meal){
   field.style.setProperty('--reach',String(reach))
   sound('dish');prop('dish','dish')
   const food=prop(img,'food')
-  leafPose(cat,'lower');await wait(420)
+  leafPose(cat,'lower');await wait(careDuration.lower)
   say(cat,'ง่ำ ๆ')
   for(let i=0;i<3;i++){
-   pose(cat,'dip');await wait(145);sound('bite',i);pose(cat,'bite');await wait(205)
+   pose(cat,'dip');await wait(careDuration.dip);sound('bite',i);pose(cat,'bite');await wait(careDuration.bite)
    food.style.scale=String((2-i)/3)
    pop(food,i===2?'♥':'✦','#ffdd55')
-   if(leafPose(cat,'chew'))await wait(320)
+   if(leafPose(cat,'chew'))await wait(careDuration.chew)
    else{pose(cat,'dip');await wait(140);pose(cat);await wait(180)}
   }
-  if(leafPose(cat,'rise'))await wait(360)
+  if(leafPose(cat,'rise'))await wait(careDuration.rise)
  }else if(k===3){
   say(cat,'ฝันดีนะ…');music('sleep');field.classList.add('night')
-  if(!leafPose(cat,'settle'))pose(cat,'dip');await wait(280);pose(cat,'sleep')
-  for(let n=0;n<3;n++){sound('sleep',n);pop(cat,'z Z','#c1edff');await wait(550)}
-  music('home');field.classList.remove('night');if(leafPose(cat,'wake'))await wait(460);else{pose(cat,'dip');await wait(220)}
+  if(!leafPose(cat,'settle'))pose(cat,'dip');await wait(careDuration.settle);pose(cat,'sleep')
+  for(let n=0;n<3;n++){sound('sleep',n);pop(cat,'z Z','#c1edff');await wait(careDuration.sleep/3)}
+  music('home');field.classList.remove('night');if(leafPose(cat,'wake'))await wait(careDuration.wake);else{pose(cat,'dip');await wait(220)}
  }else{
   const toy=prop(k===1?'ball':'bag','toy')
   say(cat,k===1?'มานี่เลย!':'ฝึกตะปบกัน!')

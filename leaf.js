@@ -51,6 +51,7 @@ function preloadLeaf(i,r,ids=[0]){
  }
  return list
 }
+const careDuration={lower:420,dip:145,bite:205,chew:320,rise:360,settle:280,sleep:1650,wake:460}
 const careClips=[['lower','dip','bite','chew','rise'],['ready','play'],['ready','swipe'],['settle','sleep','wake']]
 async function prepareLeafCare(i,r,action){
  if(useLeaf(i,r))return maine.prepareCare(action)

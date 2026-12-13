@@ -1,19 +1,46 @@
 // Both the game and inspector resolve sheet coordinates through paintedActor.
 // The Maine Coon pilot uses whole files and retains its older historical baseline.
+// The 79 cast-based companions use original full images with variable holds.
+// Timed care steps interrupt a clip or extend its last pose until the next cue.
+function inspectCast(i,r,key){
+ const bite=['dip','bite','chew']
+ const track={eat:['lower',...bite,...bite,...bite,'rise'],sleep:['settle','sleep','wake'],guard:['guard'],hit:['hit']}[key]
+ const frames=[],before=[],starts=[]
+ let duration=0
+ for(const step of track){
+  const poses=castClips[step]
+  let left=careDuration[step]??Infinity
+  for(const [j,[id,ms]] of poses.entries()){
+   if(left<=0)break
+   const hold=j===poses.length-1&&Number.isFinite(left)?left:Math.min(ms,left)
+   starts.push(duration)
+   frames.push({path:castPath(i,r,id),hold})
+   before.push({path:castPath(i,r,id||signature(i,r)),hold})
+   duration+=hold;left-=hold
+  }
+ }
+ return {frames,before,starts,duration}
+}
 function inspectFrames(i,r,key,ready){
  const pilot=maine.main(i,r)
  const revised=paintedActor.revised(i,r)
- const changed=revised&&['walk','run','idle','pet','happy'].includes(key)
- const sheetURL=cel=>paintedActor.sheetURL(cel.file)
- const drawCell=(el,cel)=>paintedActor.showCel(el,cel,sheetURL(cel))
+ const cast=!pilot&&['eat','sleep','guard','hit'].includes(key)?inspectCast(i,r,key):null
+ const changed=cast?.frames.some((f,n)=>f.path!==cast.before[n].path)||revised&&['walk','run','idle','pet','happy'].includes(key)
+ const sheetURL=cel=>cel.path||paintedActor.sheetURL(cel.file)
+ const drawCell=(el,cel)=>{
+  if(!cel.path)return paintedActor.showCel(el,cel,sheetURL(cel))
+  el.style.backgroundImage='url("'+cel.path+'")'
+  el.style.backgroundSize='100% 100%'
+  el.style.transform='none'
+ }
  const pair=document.getElementById('pair'),label=document.getElementById('label')
  pair.classList.add('inspection')
- const clip=pilot?maine.clips[key]:paintedActor.inspect(i,r,key)
- const old=pilot?paintedActor.previous(key):paintedActor.inspect(i,r,key,true)
+ const clip=pilot?maine.clips[key]:cast||paintedActor.inspect(i,r,key)
+ const old=pilot?paintedActor.previous(key):cast?{frames:cast.before}:paintedActor.inspect(i,r,key,true)
  const total=clip.frames.length
  let active=true,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
  let elapsed=0,last=0,raf,current=-1
- const cards=['ต้นฉบับ · Master',pilot?'ก่อนแก้ · 768ddd9':'ก่อนแก้ · 247b79c',pilot||changed?'ภาพใหม่ · ตรวจเอกลักษณ์':'ภาพที่ใช้ในเกม']
+ const cards=['ต้นฉบับ · Master',pilot?'ก่อนแก้ · 768ddd9':'ก่อนแก้ · 247b79c',cast?'ท่าที่ใช้ในเกม':pilot||changed?'ภาพใหม่ · ตรวจเอกลักษณ์':'ภาพที่ใช้ในเกม']
  pair.innerHTML=cards.map((text,n)=>'<article><h2>'+text+'</h2><div class="proofStage"><div class="proofBody"><img alt="" class="proofImage"><div class="guide"></div></div></div></article>').join('')
  let [master,prior,frame]=pair.querySelectorAll('.proofImage')
  master.src=pilot?'Azure/maine/frames/0.png':castPath(i,r,0)
@@ -39,6 +66,7 @@ function inspectFrames(i,r,key,ready){
  const warn=text=>{issues.add(text);warning.textContent=Array.from(issues).join(' · ')}
  q('zoom').onchange=e=>pair.style.setProperty('--zoom',e.target.value)
  master.onerror=()=>warn('โหลดต้นฉบับไม่ได้')
+ if(cast)warn('ภาพต้นฉบับ 256 × 256 · แสดงตามเวลาของแต่ละท่า')
  if(!pilot&&!changed)warn('ท่านี้ใช้ภาพชุดเดิมทั้งสองช่อง')
  if(revised&&key==='run')warn('ใช้ภาพท่าเดินที่เร่งจังหวะ')
  if(pilot&&(key==='run'||key==='walk'))warn('กำลังตรวจจังหวะก้าวและการวางเท้า')
@@ -59,7 +87,7 @@ function inspectFrames(i,r,key,ready){
  }
  const status=()=>{q('togglePlay').textContent=playing?'หยุด':'เล่น'}
  // Care and defensive reactions used Azure frames, not the roster atlas.
- const careKeys={eat:['lower','dip','bite','chew','rise'],sleep:['sleep'],guard:['guard'],hit:['hit']}[key]
+ const careKeys=pilot&&{eat:['lower','dip','bite','chew','rise'],sleep:['sleep'],guard:['guard'],hit:['hit']}[key]
  const baseline=careKeys?careKeys.flatMap(k=>leafClips[k].map(([cel])=>cel)):old.frames
  const oldSrc=f=>!pilot?sheetURL(f):careKeys?leafDir+f+'.png':'paint/roster/'+(f<12?'':'base-')+'3-3.webp'
  const preload=[...new Set(baseline.map(oldSrc))].map(path=>{
@@ -91,7 +119,7 @@ function inspectFrames(i,r,key,ready){
     ghost.style.backgroundImage='url("'+master.src+'")'
     ghost.style.backgroundSize='100% 100%'
     ghost.style.transform='none'
-   }else drawCell(ghost,which==='rest'?paintedActor.inspect(i,r,'idle').frames[0]:prev)
+   }else drawCell(ghost,which==='rest'?(cast?{path:castPath(i,r,0)}:paintedActor.inspect(i,r,'idle').frames[0]):prev)
   }
   const f=baseline[Math.floor(n/total*baseline.length)]
   previous.style.backgroundImage='url("'+oldSrc(f)+'")'
@@ -102,13 +130,13 @@ function inspectFrames(i,r,key,ready){
    previous.style.transform='translateX('+(dx/512*100)+'%) scale('+scale+')'
   }
   q('seek').value=n
-  q('frameNo').value=(n+1)+' / '+total
+  q('frameNo').value=(n+1)+' / '+total+(cast?' · '+src.hold+' ms':'')
   for(const [j,b] of Array.from(film.children).entries())b.setAttribute('aria-pressed',String(j===n))
  }
  function seek(n){
   playing=false;status();schedule()
   const t=(n+total)%total
-  elapsed=(t+.00001)*1000/clip.fps;draw(t)
+  elapsed=cast?cast.starts[t]:(t+.00001)*1000/clip.fps;draw(t)
  }
  clip.frames.forEach((id,n)=>{
   const b=document.createElement('button')
@@ -120,7 +148,7 @@ function inspectFrames(i,r,key,ready){
    b.append(thumb,n+1)
   }
   b.setAttribute('aria-label','เฟรมที่ '+(n+1))
-  b.title=pilot?id+'.webp':sheetURL(id)+' #'+id.cell
+  b.title=pilot?id+'.webp':id.path||sheetURL(id)+' #'+id.cell
   b.onclick=()=>seek(n)
   film.append(b)
  })
@@ -139,17 +167,27 @@ function inspectFrames(i,r,key,ready){
   if(!active)return
   if(playing&&!document.hidden&&last)elapsed+=Math.min(100,now-last)*Number(q('rate').value)
   last=now
-  const t=Math.floor(elapsed*clip.fps/1000)%(total+hold)
-  draw(t<total?t:key==='idle'?0:total-1)
+  if(cast){
+   const ms=elapsed%(cast.duration+500)
+   const next=cast.starts.findIndex(t=>t>ms)
+   draw(next<0?total-1:next-1)
+  }else{
+   const t=Math.floor(elapsed*clip.fps/1000)%(total+hold)
+   draw(t<total?t:key==='idle'?0:total-1)
+  }
   schedule()
  }
  status();draw(0)
- const assets=pilot?maine.prepare(key):paintedActor.load(key,i,r)
+ const assets=pilot?maine.prepare(key):cast?Promise.all([...new Set(clip.frames.map(sheetURL))].map(path=>{
+  const im=new Image()
+  im.src=path
+  return im.decode().then(()=>im).catch(()=>null)
+ })):paintedActor.load(key,i,r)
  Promise.all([assets,...preload]).then(([list])=>{
   if(!active)return
   if(list.some(im=>!im||pilot&&(im.naturalWidth!==512||im.naturalHeight!==512)))warn('ภาพไม่ครบหรือขนาดไม่ใช่ 512 × 512')
   if(list.every(Boolean)){
-   label.textContent=total+' เฟรม · '+clip.fps+' FPS · กด , หรือ . เพื่อเลื่อนทีละเฟรม'
+   label.textContent=cast?total+' จังหวะ · '+cast.duration+' ms · กด , หรือ . เพื่อเลื่อนทีละภาพ':total+' เฟรม · '+clip.fps+' FPS · กด , หรือ . เพื่อเลื่อนทีละเฟรม'
    loaded=true;schedule()
   }else label.textContent='โหลดภาพไม่ครบ'
   ready()
