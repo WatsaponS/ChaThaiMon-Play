@@ -4,7 +4,7 @@ function inspectFrames(i,r,key,ready){
  const pilot=maine.main(i,r)
  const revised=paintedActor.revised(i,r)
  const changed=revised&&['walk','run','idle','pet','happy'].includes(key)
- const sheetURL=cel=>'paint/'+cel.file+'.webp'
+ const sheetURL=cel=>paintedActor.sheetURL(cel.file)
  const drawCell=(el,cel)=>paintedActor.showCel(el,cel,sheetURL(cel))
  const pair=document.getElementById('pair'),label=document.getElementById('label')
  pair.classList.add('inspection')

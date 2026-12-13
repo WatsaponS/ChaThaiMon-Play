@@ -72,10 +72,11 @@ const paintedActor=(()=>{
   layer.style.transform='translateX('+(offset*100/512)+'%) scale('+scale+')'
  }
  const sheets=new Map()
+ const sheetURL=name=>'paint/'+name+'.webp'+(name.startsWith('roster/4-')?'?halo=1':name.startsWith('lineage/')?'?take=2':'')
  function load(name){
   if(!sheets.has(name)){
    const img=new Image()
-   img.src='paint/'+name+'.webp'+(name.startsWith('roster/4-')?'?halo=1':'')
+   img.src=sheetURL(name)
    const ready=img.decode().then(()=>{
     const small=name.startsWith('lineage/')
     if(img.naturalWidth!==(small?1536:2048)||img.naturalHeight!==(small?1024:1536))throw Error(name)
@@ -195,6 +196,7 @@ const paintedActor=(()=>{
  }
  actor.previous=key=>({frames:original(3,3)[key]||[12]})
  actor.revised=(i,r)=>!!revisions[i+'-'+r]
+ actor.sheetURL=sheetURL
  actor.showCel=showCel
  actor.inspect=(i,r,name,before=false)=>{
   const frames=(before?original:tracks)(i,r)[name]||Array.from({length:12},(_,n)=>n)
