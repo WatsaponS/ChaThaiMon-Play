@@ -22,6 +22,53 @@ function inspectCast(i,r,key){
  return {frames,before,starts,duration}
 }
 let previewMatte='garden',previewRate='1'
+let previewZoom='1',previewOnion='none',previewLines=false
+// Keep the same part of each painting in view even when the three
+// comparison panels have different sizes on a phone.
+let detailX=.42,detailY=.49
+function inspectionZoom(pair,selector){
+ const reset=document.createElement('button')
+ reset.id='recenter'
+ reset.textContent='จัดภาพเข้ากลาง'
+ selector.after(reset)
+ const tip=document.createElement('span')
+ tip.textContent='ลากภาพเพื่อดูรายละเอียด'
+ reset.after(tip)
+ let drag
+ const clamp=x=>Math.min(1,Math.max(0,x))
+ function center(x=.42,y=.49){
+  detailX=clamp(x);detailY=clamp(y)
+  pair.style.setProperty('--detail-center',detailX*100+'% '+detailY*100+'%')
+ }
+ function apply(){
+  previewZoom=selector.value
+  const zoomed=+previewZoom>1
+  pair.classList.toggle('zoomed',zoomed)
+  reset.hidden=tip.hidden=!zoomed
+  pair.style.setProperty('--zoom',previewZoom)
+  if(zoomed)center(detailX,detailY)
+  else center()
+ }
+ reset.onclick=()=>center()
+ selector.value=previewZoom
+ selector.onchange=apply
+ apply()
+ for(const stage of pair.querySelectorAll('.proofStage')){
+  stage.onclick=e=>{if(+previewZoom>1)e.stopPropagation()}
+  stage.onpointerdown=e=>{
+   if(+previewZoom<=1||!e.isPrimary||e.button!==0)return
+   stage.setPointerCapture(e.pointerId)
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:detailX,cy:detailY}
+   holdSelection()
+  }
+  stage.onpointermove=e=>{
+   if(drag?.id!==e.pointerId||+previewZoom<=1)return
+   const range=stage.clientWidth*(+previewZoom-1)
+   center(drag.cx-(e.clientX-drag.x)/range,drag.cy-(e.clientY-drag.y)/range)
+  }
+  stage.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null}
+ }
+}
 function inspectFrames(i,r,key,ready){
  const pilot=maine.main(i,r)
  const revised=paintedActor.revised(i,r)
@@ -93,7 +140,7 @@ function inspectFrames(i,r,key,ready){
  const warning=q('warnings')
  const issues=new Set()
  const warn=text=>{issues.add(text);warning.textContent=Array.from(issues).join(' · ')}
- q('zoom').onchange=e=>pair.style.setProperty('--zoom',e.target.value)
+ inspectionZoom(pair,q('zoom'))
  master.onerror=()=>warn('โหลดต้นฉบับไม่ได้')
  if(cast)warn('ภาพต้นฉบับ 256 × 256 · แสดงตามเวลาของแต่ละท่า')
  if(!pilot&&!changed)warn('ท่านี้ใช้ภาพชุดเดิมทั้งสองช่อง')
@@ -188,8 +235,17 @@ function inspectFrames(i,r,key,ready){
  q('backFrame').onclick=()=>seek(current-1)
  q('stepFrame').onclick=()=>seek(current+1)
  q('togglePlay').onclick=()=>{playing=!playing;if(!playing)holdSelection();last=0;status();schedule()}
- q('lines').onchange=e=>pair.classList.toggle('guided',e.target.checked)
- q('onion').onchange=()=>draw(current,true)
+ q('lines').checked=previewLines
+ pair.classList.toggle('guided',previewLines)
+ q('lines').onchange=e=>{
+  previewLines=e.target.checked
+  pair.classList.toggle('guided',previewLines)
+ }
+ q('onion').value=previewOnion
+ q('onion').onchange=e=>{
+  previewOnion=e.target.value
+  draw(current,true)
+ }
  const keys=e=>{
   if(['INPUT','SELECT'].includes(e.target.tagName))return
   if(e.key===','||e.key==='.'){e.preventDefault();seek(current+(e.key==='.'?1:-1))}
@@ -230,5 +286,5 @@ function inspectFrames(i,r,key,ready){
   }else label.textContent='โหลดภาพไม่ครบ'
   ready()
  })
- return ()=>{active=false;cancelAnimationFrame(raf);panel.remove();delete pair.dataset.matte;pair.style.removeProperty('--zoom');document.removeEventListener('keydown',keys);pair.classList.remove('inspection','guided')}
+ return ()=>{active=false;cancelAnimationFrame(raf);panel.remove();delete pair.dataset.matte;pair.style.removeProperty('--zoom');document.removeEventListener('keydown',keys);pair.classList.remove('inspection','guided','zoomed');pair.style.removeProperty('--detail-center')}
 }
