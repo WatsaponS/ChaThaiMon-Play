@@ -36,6 +36,7 @@ const paintedActor=(()=>{
  // Native three-column walk plates. Most forms share drawings at two speeds. Other actions
  // stay with the original, costume-matched base poses.
  const revisions={
+  '7-3':1.08,
   '14-2':.96,'6-2':1.01,
   '7-5':1.11,
   '11-5':1.05,
@@ -50,6 +51,7 @@ const paintedActor=(()=>{
  // Cumulative distance in 512px cell space at each forepaw contact.
  // The last value includes the transfer back to the first supporting leg.
  const footfalls={
+  '7-3':[0,50,77,90,113,129,142,156,194,226,237,246,259],
   '14-2':[0,40,90,96,104,111,127,151,191,216,223,232,248],
   '6-2':[0,52,100,120,126,136,153,171,199,232,239,275,285]
  }
@@ -222,15 +224,16 @@ const paintedActor=(()=>{
    layer.style.scale=dir===1?'-1 1':'1'
    img.style.opacity='0';img.style.scale=dir===1?'-1 1':''
    layer.dataset.clip=name
-   let previous=-1,elapsed=0,last=performance.now(),idleWait=0
+   let previous=-1,frames=0,last=performance.now(),idleWait=0
    function tick(now){
     if(request!==token)return
     if(!el.isConnected){destroy();done?.();return}
     const dt=Math.max(0,now-last);last=Math.max(now,last)
     const paused=document.hidden||document.querySelector('dialog[open]')
-    if(!paused)elapsed+=Math.min(dt,idleWait+100)
+    // Missing a contact makes the next step jump twice as far. Only
+    // slow garden travel if the browser misses a whole pose.
+    if(!paused)frames+=travel?Math.min(1,dt*fps/1000):Math.min(dt,idleWait+100)*fps/1000
     idleWait=0
-    const frames=elapsed*fps/1000
     // Hold the relaxed pose between glances.
     // Keep the last pose until the next action is ready. Wrapping a
     // finished one-shot to frame zero flashes its initial pose.
