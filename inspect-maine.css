@@ -33,6 +33,9 @@
 #scrubber select{font:inherit;padding:5px}
 #warnings{color:#864425}
 .proofStage{cursor:pointer}
+#pair[data-matte=night] .proofStage{background:#193137}
+#pair[data-matte=paper] .proofStage{background:#fffaf1}
+#pair[data-matte=paper] .guide:after{border-color:#3f6a6d}
 .proofImage:not([data-clip]),.ghost[data-master]{transform:scale(.833333);transform-origin:50% 95.3125%}
 .oldSheet{inset:auto 8.3333% .78125%;width:83.3333%;height:83.3333%}
 .guide{opacity:.95}

@@ -74,7 +74,7 @@ const paintedActor=(()=>{
   layer.style.transform='translateX('+(offset*100/512)+'%) scale('+scale+')'
  }
  const sheets=new Map()
- const sheetURL=name=>'paint/'+name+'.webp'+(name.startsWith('roster/4-')?'?halo=1':name.startsWith('lineage/')?'?take=2':'')
+ const sheetURL=name=>'paint/'+name+'.webp'+(name.startsWith('roster/4-')?'?halo=1':name.startsWith('lineage/')?'?take=3':'')
  function load(name){
   if(!sheets.has(name)){
    const img=new Image()

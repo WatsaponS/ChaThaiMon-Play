@@ -21,6 +21,7 @@ function inspectCast(i,r,key){
  }
  return {frames,before,starts,duration}
 }
+let previewMatte='garden'
 function inspectFrames(i,r,key,ready){
  const pilot=maine.main(i,r)
  const revised=paintedActor.revised(i,r)
@@ -57,10 +58,12 @@ function inspectFrames(i,r,key,ready){
  prior.replaceWith(previous)
  const panel=document.createElement('div')
  panel.id='scrubber'
- panel.innerHTML='<div class="proofButtons"><button id=backFrame aria-label="เฟรมก่อนหน้า">◀</button><button id=togglePlay></button><button id=stepFrame aria-label="เฟรมถัดไป">▶</button><output id=frameNo></output><select aria-label="ความเร็ว" id=rate><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option><option value=".1">0.1×</option></select><select id="zoom" aria-label="ขยายภาพ"><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><input aria-label="เลือกเฟรม" id=seek type=range min=0 step=1 value=0 max="'+(total-1)+'"><div class=proofButtons><label><input type=checkbox id=lines> เส้นแนวเท้าและจุดอ้างอิง</label><label>ภาพซ้อน <select id=onion><option value=none>ปิด</option><option value=prev>เฟรมก่อน</option><option value=ref>ต้นฉบับ</option><option value=rest>ท่ายืนใหม่</option></select></label></div><div id=film></div><small role=status id=warnings></small>'
+ panel.innerHTML='<div class="proofButtons"><button id=backFrame aria-label="เฟรมก่อนหน้า">◀</button><button id=togglePlay></button><button id=stepFrame aria-label="เฟรมถัดไป">▶</button><output id=frameNo></output><select aria-label="ความเร็ว" id=rate><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option><option value=".1">0.1×</option></select><select id="zoom" aria-label="ขยายภาพ"><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><input aria-label="เลือกเฟรม" id=seek type=range min=0 step=1 value=0 max="'+(total-1)+'"><div class=proofButtons><label><input type=checkbox id=lines> เส้นแนวเท้าและจุดอ้างอิง</label><label>ภาพซ้อน <select id=onion><option value=none>ปิด</option><option value=prev>เฟรมก่อน</option><option value=ref>ต้นฉบับ</option><option value=rest>ท่ายืนใหม่</option></select></label><label>พื้นหลัง <select id=matte><option value=garden>สวน</option><option value=night>เข้ม</option><option value=paper>สว่าง</option></select></label></div><div id=film></div><small role=status id=warnings></small>'
  pair.after(panel)
  const q=id=>panel.querySelector('#'+id)
  const film=q('film')
+ q('matte').value=pair.dataset.matte=previewMatte
+ q('matte').onchange=e=>{previewMatte=pair.dataset.matte=e.target.value}
  const warning=q('warnings')
  const issues=new Set()
  const warn=text=>{issues.add(text);warning.textContent=Array.from(issues).join(' · ')}
@@ -192,5 +195,5 @@ function inspectFrames(i,r,key,ready){
   }else label.textContent='โหลดภาพไม่ครบ'
   ready()
  })
- return ()=>{active=false;cancelAnimationFrame(raf);panel.remove();pair.style.removeProperty('--zoom');document.removeEventListener('keydown',keys);pair.classList.remove('inspection','guided')}
+ return ()=>{active=false;cancelAnimationFrame(raf);panel.remove();delete pair.dataset.matte;pair.style.removeProperty('--zoom');document.removeEventListener('keydown',keys);pair.classList.remove('inspection','guided')}
 }
