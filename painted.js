@@ -21,7 +21,7 @@ const paintedActor=(()=>{
  const isChai=(i,r)=>i===0&&r===3
  // Keep accessories and body type continuous where the expression sheet
  // changes the costume. These variants use a paw lift instead of a blink.
- function tracks(i,r){
+ function original(i,r){
   if(isChai(i,r))return order
   if(i===3&&r===3)return {...roster,
    idle:[6,6,6,6,6,7,7,7,6,6,6,6],
@@ -33,13 +33,45 @@ const paintedActor=(()=>{
     happy:[12,16,16,13,17,17,17,17,13,16,16,12],run:roster.walk}
   return roster
  }
+ // Native 3 by 2 plates. Both speeds share six drawings. Other actions
+ // stay with the original, costume-matched base poses.
+ const revisions={
+  '12-1':[0,1,2,3,4,5],
+  '12-2':[0,1,2,3,4,5],
+  '13-3':[0,1,2,3,4,5]
+ }
+ function tracks(i,r){
+  const sequence=original(i,r),walk=revisions[i+'-'+r]
+  if(!walk)return sequence
+  return {...sequence,walk,run:walk,
+   idle:[12,12,12,12,16,16,16,16,16,12,12,12],
+   pet:[12,12,13,13,15,15,15,15,13,13,12,12],
+   happy:[12,16,16,13,17,17,17,17,13,16,16,12]}
+ }
+ function sheet(i,r,name,f,before=false){
+  const id=i+'-'+r,standard=!isChai(i,r),page=Math.floor(f/12)
+  if(standard&&!before&&revisions[id]&&f<6){
+   return {file:'lineage/'+id,cols:3,rows:2,cell:f,scale:1,offset:0}
+  }
+  const fitKey=standard?id:order[name]?name+(page?'B':'A'):name
+  const [scale,offset]=celRegistration[fitKey][standard?f:f%12]
+  return {file:standard?'roster/'+(page?'base-':'')+id:fitKey,cols:4,rows:3,cell:f%12,scale,offset}
+ }
+ function showCel(layer,cel,src){
+  const {cols,rows,scale,offset,cell}=cel
+  if(src)layer.style.backgroundImage='url("'+src+'")'
+  layer.style.backgroundSize=cols*100+'% '+rows*100+'%'
+  layer.style.backgroundPosition=(cell%cols*100/(cols-1))+'% '+(Math.floor(cell/cols)*100/(rows-1))+'%'
+  layer.style.transform='translateX('+(offset*100/512)+'%) scale('+scale+')'
+ }
  const sheets=new Map()
  function load(name){
   if(!sheets.has(name)){
    const img=new Image()
    img.src='paint/'+name+'.webp'+(name.startsWith('roster/4-')?'?halo=1':'')
    const ready=img.decode().then(()=>{
-    if(img.naturalWidth!==2048||img.naturalHeight!==1536)throw Error(name)
+    const small=name.startsWith('lineage/')
+    if(img.naturalWidth!==(small?1536:2048)||img.naturalHeight!==(small?1024:1536))throw Error(name)
     return img
    }).catch(()=>{sheets.delete(name);return null})
    if(sheets.size>=3)sheets.delete(sheets.keys().next().value)
@@ -53,13 +85,12 @@ const paintedActor=(()=>{
   // Walk and attack live on different pages. Keep a compact array when
   // the entire clip uses one page. Mixed clips retain [motion, base].
   const frames=tracks(i,r)[name]
-  const names=['roster/'+i+'-'+r,'roster/base-'+i+'-'+r]
+  const names=[sheet(i,r,name,0).file,'roster/base-'+i+'-'+r]
   return Promise.all(names.filter((_,page)=>frames.some(f=>Math.floor(f/12)===page)).map(load))
  }
  function actor(el,img){
   if(maine.main(img.dataset.breed,img.dataset.rank))return maine.actor(el,img)
   const breed=+img.dataset.breed, rank=+img.dataset.rank
-  const standard=!isChai(breed,rank)
   const sequence=tracks(breed,rank)
   const field=el.parentNode,layer=document.createElement('span')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -127,12 +158,8 @@ const paintedActor=(()=>{
     const f=sequence[name]?.[index]??index
     if(f!==previous){
      const page=Math.floor(f/12)
-     if(previous<0||page!==Math.floor(previous/12))layer.style.backgroundImage='url("'+pages[pages.length===1?0:page].src+'")'
-     layer.style.backgroundPosition=(f%4*100/3)+'% '+(Math.floor((f%12)/4)*50)+'%'
-     const fitKey=standard?breed+'-'+rank:order[name]?name+(page?'B':'A'):name
-     const [scale,offset]=celRegistration[fitKey][standard?f:f%12]
-     // Whole cel only. CSS facing is applied outside this transform.
-     layer.style.transform='translateX('+(offset*100/512)+'%) scale('+scale+')'
+     const src=previous<0||page!==Math.floor(previous/12)?pages[pages.length===1?0:page].src:null
+     showCel(layer,sheet(breed,rank,name,f),src)
      layer.dataset.frame=index;previous=f
     }
     if(stride&&!reduced.matches){
@@ -159,7 +186,13 @@ const paintedActor=(()=>{
   }
   return {start,stop:center=>center?destroy():hide(),rest,pet,play,hide,destroy}
  }
- actor.previous=key=>({frames:tracks(3,3)[key]||[12]})
+ actor.previous=key=>({frames:original(3,3)[key]||[12]})
+ actor.revised=(i,r)=>!!revisions[i+'-'+r]
+ actor.showCel=showCel
+ actor.inspect=(i,r,name,before=false)=>{
+  const frames=(before?original:tracks)(i,r)[name]||Array.from({length:12},(_,n)=>n)
+  return {fps:clips[name][0],frames:frames.map(f=>sheet(i,r,name,f,before))}
+ }
  actor.matches=el=>+el?.querySelector('img')?.dataset.rank>0
  actor.describe=(i,r,key)=>{
   if(maine.main(i,r)){
