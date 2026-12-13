@@ -15,7 +15,7 @@ const sound = (() => {
       if(!ctx){
         ctx = new AudioContext()
         master = ctx.createGain()
-        master.gain.value = .38
+        master.gain.value = .73*music.effect()
         master.connect(ctx.destination)
         noise = ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
         const samples = noise.getChannelData(0)
@@ -60,6 +60,7 @@ const sound = (() => {
   function play(name,index=0){
     if(name==='purr'&&!muted)enable()
     if(muted||!master)return
+    music.cue(name)
     switch(name){
       case 'click': tone(610,880,.075,.13);break
       case 'switch': tone(520,890,.14);tone(890,580,.2,.18,'triangle',.08);break
@@ -99,8 +100,13 @@ const sound = (() => {
       case 'warn': notes([330,247],.08,.15,.14);break
     }
   }
+  play.sync=on=>{
+    muted=!on
+    if(master)master.gain.setTargetAtTime(on ? .73*music.effect():0,ctx.currentTime,.015)
+    label()
+  }
   button.onclick=()=>{
-    muted=!muted
+    music.effects(muted)
     if(muted){for(const voice of voices)voice.stop()}
     else {enable();play('happy')}
     try { localStorage.ctmMuted=muted?'1':'0' } catch {}

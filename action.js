@@ -7,7 +7,7 @@ let busy=false
 function lock(on){
  if(on)document.querySelector('.pet')?.stopCompanion?.()
  busy=on
- document.querySelectorAll('main button:not(#sound):not(#music)').forEach(b=>b.disabled=on)
+ document.querySelectorAll('main button:not(#sound):not(#music):not(#skipSong)').forEach(b=>b.disabled=on)
 }
 function pose(el,name=''){
  if(leafPose(el,name))return
@@ -44,6 +44,7 @@ async function care(k,meal){
  try{await prepareLeafCare(data.id,p.rank,k)}
  finally{clearTimeout(loading)}
  let [img,name,f,e,j]=foods[meal??0]
+ if(k!==3)music(k?'training':'interaction')
  if(!k){
   say(cat,name+' หอมจัง!')
   const reach=useLeaf(data.id,p.rank)?.41:[0,.31,.355,.392,.414,.436][p.rank]
@@ -80,6 +81,7 @@ async function care(k,meal){
  const clamp=v=>Math.min(100,Math.max(0,v))
  p.food=clamp(p.food+df);p.energy=clamp(p.energy+de);p.joy=clamp(p.joy+dj);p.xp+=x
  recordCare(p,k,meal)
+ music('home',650)
  sound(level(p)>l?'level':'happy');lock(false);home(level(p)>l?'เลเวลขึ้นแล้ว! Lv. '+level(p):msg)
 }
 async function strike(from,to,id,dmg,special,block){
@@ -103,6 +105,7 @@ async function turn(k){
  lock(true)
  let hit=[atk,0,atk*2][k],hurt=Math.round((cats[f.i][4]+level(p)-1)*(f.t%3?1:2)*(k===1?.15:1))
  f.charge=k===2?0:Math.min(2,f.charge+1)
+ music.charge(f.charge===2)
  const mine=$('.pet'),other=$('.enemy')
  if(k===1){
   say(mine,'ตั้งรับ!');sound('guard');pose(mine,'guard');mine.classList.add('shield');await wait(350)

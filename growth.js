@@ -103,9 +103,12 @@ async function evolve(rank){
  save();lock(true)
  const el=$('.pet')
  say(el,rank===1?'ไข่กำลังฟัก!':rank===5?'✦ ร่างลับ!':'กำลังเปลี่ยนร่าง!')
+ music('evolution')
  sound('level')
  if(rank>1&&paintedActor.matches(el))await paintedActor.once(el,'evolve')
  else await el.querySelector('img').animate([{filter:'brightness(1)'},{filter:'brightness(6) drop-shadow(0 0 16px gold)',translate:'0 -18px'}],550).finished
+ music('home',900)
+ sound('happy')
  lock(false);home('✦ '+forms[i][rank]+'!')
  glints($('.pet'),'#fff6aa',28);pop($('.pet'),'✦','#fff495')
 }
@@ -137,7 +140,7 @@ function recordCare(p,k,meal){
  if(!p.clean)p.sick=true
 }
 setInterval(()=>{
- if(watercolorDemo||document.hidden||modal.open||busy||fight)return
+ if(watercolorDemo||document.hidden||document.querySelector('dialog[open]')||busy||fight)return
  const p=pet()
  if(p.rank&&++p.wear>=60){
   p.wear=0
