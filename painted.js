@@ -120,6 +120,14 @@ const paintedActor=(()=>{
   const names=[sheet(i,r,name,0).file,'roster/base-'+i+'-'+r]
   return Promise.all(names.filter((_,page)=>frames.some(f=>Math.floor(f/12)===page)).map(load))
  }
+ // A late sprint may warm the cache for next time, but must never
+ // interrupt another action or hold the garden scheduler indefinitely.
+ async function sprintPages(i,r){
+  let timer
+  const timeout=new Promise(resolve=>{timer=setTimeout(()=>resolve([null]),900)})
+  try{return await Promise.race([assets('run',i,r),timeout])}
+  finally{clearTimeout(timer)}
+ }
  function actor(el,img){
   if(maine.main(img.dataset.breed,img.dataset.rank))return maine.actor(el,img)
   const breed=+img.dataset.breed, rank=+img.dataset.rank
@@ -158,13 +166,14 @@ const paintedActor=(()=>{
    cancelAnimationFrame(raf);clearTimeout(idleTimer)
    el.style.removeProperty('--paw-shadow')
    active=name
-   const pages=await assets(name,breed,rank)
+   const dash=name==='run'&&hasSprint(breed,rank)
+   const pages=await (dash?sprintPages(breed,rank):assets(name,breed,rank))
    if(request!==token)return
    if(!el.isConnected){done?.();return}
+   if(dash&&!pages[0])return play('walk',done)
    if(pages.some(p=>!p)){hide();if(!loop&&name!=='idle')done?.();return}
    const [fps,travel]=clips[name],size=resize(),width=field.clientWidth
    // The six-pose plates use the same footfall distances at both cadences.
-   const dash=name==='run'&&hasSprint(breed,rank)
    const shared=travel&&!dash&&revisions[breed+'-'+rank]
    const stride=shared?clips.walk[1]:travel
    const count=sequence[name]?.length||12
@@ -194,7 +203,9 @@ const paintedActor=(()=>{
     idleWait=0
     const frames=elapsed*fps/1000
     // Hold the relaxed pose between glances.
-    const time=loop&&name==='idle'?Math.min(frames%34,11):frames
+    // Keep the last pose until the next action is ready. Wrapping a
+    // finished one-shot to frame zero flashes its initial pose.
+    const time=loop?(name==='idle'?Math.min(frames%34,11):frames):Math.min(frames,duration-1)
     const index=reduced.matches?0:dash?boundPose(time,duration):Math.floor(time)%count
     const f=sequence[name]?.[index]??index
     if(f!==previous){
