@@ -32,6 +32,8 @@ header strong{font-size:19px}header a{font-size:13px}
 select,.pager button,.buttons button{padding:6px 9px;font-size:14px}
 .pager,.pick,.buttons{gap:5px}#label{font-size:13px}
 }
+#strip.family{grid-template-columns:repeat(5,minmax(0,1fr));max-width:360px;margin:8px auto}
+#strip.family button{padding:2px;min-height:44px}
 </style>
 <main>
 <header><strong><img src="art/crest.webp" alt="">ChaThai<span>Mon</span></strong><a id=tryGame>ลองในเกม ↗</a></header>
@@ -42,13 +44,13 @@ select,.pager button,.buttons button{padding:6px 9px;font-size:14px}
 <div id=pair></div>
 <div class=buttons id=moves></div>
 <div id=label></div>
-<div class=buttons><button id=focusList aria-pressed=false></button><button id=stepList aria-pressed=false></button></div>
+<div id=filters class=buttons><button id=focusList aria-pressed=false></button><button id=stepList aria-pressed=false></button><button id=familyList aria-pressed=false>ดูทั้ง 5 ร่างของสายพันธุ์นี้</button></div>
 <div class=pager id=pager><button id=prev>‹ ก่อนหน้า</button><b id=count></b><button id=next>ถัดไป ›</button><button id=auto aria-pressed=false>ดูต่ออัตโนมัติ</button><button id=solo>ขยายภาพใหม่</button></div>
 <div id=strip></div>
 <small>แตะภาพเพื่อลูบ · ใช้ลูกศรซ้ายขวาเพื่อเปลี่ยนร่าง · ภาพเดิมใช้ท่าที่ใกล้เคียงที่สุด</small>
 <p><a href="index.html">กลับเกมหลัก</a></p>
 </main>
-<script src="inspect-maine.js?v=10"></script><script src="roster-data.js"></script><script src="paint/maine/clips.js"></script><script src="maine.js?v=3"></script><script src="leaf.js?v=10"></script><script src="garden-walk.js"></script><script src="registration.js?v=1"></script><script src="painted.js?v=27"></script>
+<script src="inspect-maine.js?v=10"></script><script src="roster-data.js"></script><script src="paint/maine/clips.js"></script><script src="maine.js?v=3"></script><script src="leaf.js?v=10"></script><script src="garden-walk.js"></script><script src="registration.js?v=1"></script><script src="painted.js?v=28"></script>
 <script>
 const by=id=>document.getElementById(id)
 const options={walk:'เดิน',run:'วิ่ง',idle:'ยืนนิ่ง',pet:'ลูบหัว',happy:'ดีใจ',attack:'โจมตี',special:'ท่าพิเศษ',evolve:'วิวัฒนาการ'}
@@ -73,7 +75,7 @@ const paintedForms=allForms.filter(n=>{
  return maine.main(breed,rank)||paintedActor.revised(breed,rank)
 })
 const stepForms=paintedForms.filter(n=>paintedActor.describe(Math.floor(n/5),n%5+1,'walk').unique>=12)
-const groups={'1':paintedForms,steps:stepForms}
+const groups={'1':paintedForms,steps:stepForms,get breed(){return allForms.slice(i*5,i*5+5)}}
 let focusKey=Object.hasOwn(groups,params.get('focus'))?params.get('focus'):''
 const visibleForms=()=>groups[focusKey]||allForms
 const formIndex=()=>5*i+r-1
@@ -93,13 +95,19 @@ function filterForms(key){
 }
 by('focusList').onclick=()=>filterForms('1')
 by('stepList').onclick=()=>filterForms('steps')
+by('familyList').onclick=()=>filterForms('breed')
 const portraits=[]
 let displayedGroup=''
 function updateStrip(){
  const strip=by('strip')
  const list=visibleForms()
- if(displayedGroup!==focusKey){
-  if(focusKey==='steps')by('reviewNav').append(by('pager'))
+ const group=focusKey==='breed'?'breed-'+i:focusKey
+ if(displayedGroup!==group){
+  const family=focusKey==='breed'
+  strip.classList.toggle('family',family)
+  if(family)by('reviewNav').before(strip)
+  else by('filters').after(strip)
+  if(focusKey==='steps'||family)by('reviewNav').append(by('pager'))
   else strip.before(by('pager'))
   strip.classList.toggle('short',!!focusKey)
   strip.replaceChildren(...(focusKey?list.map(n=>{
@@ -107,11 +115,14 @@ function updateStrip(){
    const b=document.createElement('button'),img=new Image()
    img.src=castPath(breed,rank,0);img.alt=''
    b.title=cats[breed][1]+' · '+phases[rank]
-   b.append(img,forms[breed][rank])
+   if(family){
+    b.setAttribute('aria-label',b.title+' · '+forms[breed][rank])
+    b.append(img)
+   }else b.append(img,forms[breed][rank])
    b.onclick=()=>{holdSelection();selectForm(n)}
    return b
   }):portraits))
-  displayedGroup=focusKey
+  displayedGroup=group
  }
  for(const [n,b] of Array.from(strip.children).entries()){
   b.setAttribute('aria-pressed',String(focusKey?list[n]===formIndex():i===n))
@@ -180,6 +191,7 @@ async function show(){
  by('tryGame').href='index.html?watercolor&chai&breed='+i+'&rank='+r
  if(!visibleForms().includes(formIndex()))focusKey=''
  by('focusList').setAttribute('aria-pressed',String(focusKey==='1'))
+ by('familyList').setAttribute('aria-pressed',String(focusKey==='breed'))
  by('stepList').setAttribute('aria-pressed',String(focusKey==='steps'))
  const list=visibleForms()
  by('count').textContent=(list.indexOf(formIndex())+1)+' / '+list.length
