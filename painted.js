@@ -33,9 +33,10 @@ const paintedActor=(()=>{
     happy:[12,16,16,13,17,17,17,17,13,16,16,12],run:roster.walk}
   return roster
  }
- // Native 3 by 2 walk plates. Most forms share six drawings at two speeds. Other actions
+ // Native three-column walk plates. Most forms share drawings at two speeds. Other actions
  // stay with the original, costume-matched base poses.
  const revisions={
+  '14-2':.96,'6-2':1.01,
   '7-5':1.11,
   '11-5':1.05,
   '0-5':1.13,
@@ -44,6 +45,18 @@ const paintedActor=(()=>{
   '14-5':1.1,
   '3-5':1.19,'6-1':.95,'6-4':1.055,'6-5':1.105,'7-4':1.13,
   '12-1':.95,'12-2':1,'13-3':1.065,'15-5':1.19
+ }
+ const fullWalk=Array.from({length:12},(_,n)=>n)
+ // Cumulative distance in 512px cell space at each forepaw contact.
+ // The last value includes the transfer back to the first supporting leg.
+ const footfalls={
+  '14-2':[0,40,90,96,104,111,127,151,191,216,223,232,248],
+  '6-2':[0,52,100,120,126,136,153,171,199,232,239,275,285]
+ }
+ function stepProgress(t,marks,cycles){
+  const n=marks.length-1,k=Math.floor(t)%n
+  if(t>=cycles*n)return cycles
+  return Math.floor(t/n)+(marks[k]+(marks[k+1]-marks[k])*(t%1)*.08)/marks[n]
  }
  const sprint=Array.from({length:16},(_,i)=>i)
  const hasSprint=(i,r)=>i===4&&r===5
@@ -65,7 +78,7 @@ const paintedActor=(()=>{
   return repeat+(contact[n]+advance[n]*(local-n)*(flight?1:.12))/contact[12]
  }
  function tracks(i,r){
-  const sequence=original(i,r),walk=roster.walk
+  const sequence=original(i,r),walk=footfalls[i+'-'+r]?fullWalk:roster.walk
   if(!revisions[i+'-'+r])return sequence
   return {...sequence,walk,run:hasSprint(i,r)?sprint:walk,
    idle:[12,12,12,12,16,16,16,16,16,12,12,12],
@@ -76,11 +89,11 @@ const paintedActor=(()=>{
   const id=i+'-'+r,standard=!isChai(i,r),page=Math.floor(f/12)
   if(!before&&name==='run'&&hasSprint(i,r))
    return {file:'run/'+id,cols:4,rows:4,cell:f,scale:1.2,offset:0}
-  if(standard&&!before&&revisions[id]&&f<6){
+  if(standard&&!before&&revisions[id]&&(name==='walk'||name==='run')){
    // One camera per form, measured at eye and shoulder against the
    // standing artwork. Neither tail nor cape determines the zoom.
    const scale=revisions[id]
-   return {file:'lineage/'+id,cols:3,rows:2,cell:f,scale,offset:0}
+   return {file:'lineage/'+id,cols:3,rows:footfalls[id]?4:2,cell:f,scale,offset:0}
   }
   const fitKey=standard?id:order[name]?name+(page?'B':'A'):name
   const [scale,offset]=celRegistration[fitKey][standard?f:f%12]
@@ -101,7 +114,8 @@ const paintedActor=(()=>{
    img.src=sheetURL(name)
    const ready=img.decode().then(()=>{
     const small=name.startsWith('lineage/')
-    const height=name.startsWith('run/')?2048:small?1024:1536
+    const tall=name.startsWith('run/')||(small&&footfalls[name.slice(8)])
+    const height=tall?2048:small?1024:1536
     if(img.naturalWidth!==(small?1536:2048)||img.naturalHeight!==height)throw Error(name)
     return img
    }).catch(()=>{sheets.delete(name);return null})
@@ -139,6 +153,20 @@ const paintedActor=(()=>{
   el.append(layer)
   const inBattle=field.classList.contains('fight')
   let token=0,raf,idleTimer,position=parseFloat(el.style.left)/100||.5,dir=inBattle&&!el.classList.contains('enemy')?1:-1,next='walk',active='',dead=false
+  const form=breed+'-'+rank
+  const contacts=footfalls[form]
+  const clearance=(size,width)=>Math.min(.5,(Math.max(size*.64,el.querySelector('.bubble')?94:0)+10)/width)
+  // On a narrow lawn the first full stride may not fit between center
+  // and the left edge. Give it room before the first painting appears.
+  if(!inBattle&&contacts&&position===.5&&!reduced.matches&&(!el.dataset.mood||el.dataset.mood==='well')){
+   const size=Math.min(img.clientWidth,img.clientHeight),width=field.clientWidth
+   if(size&&width){
+    const edge=clearance(size,width)
+    const step=contacts.at(-1)*revisions[form]*size/(512*width)
+    position=Math.min(1-edge,Math.max(.5,edge+step))
+    el.style.left=position*100+'%'
+   }
+  }
   const resize=()=>{
    const size=Math.min(img.clientWidth,img.clientHeight)
    layer.style.width=layer.style.height=size+'px'
@@ -173,11 +201,12 @@ const paintedActor=(()=>{
    if(dash&&!pages[0])return play('walk',done)
    if(pages.some(p=>!p)){hide();if(!loop&&name!=='idle')done?.();return}
    const [fps,travel]=clips[name],size=resize(),width=field.clientWidth
-   // The six-pose plates use the same footfall distances at both cadences.
-   const shared=travel&&!dash&&revisions[breed+'-'+rank]
-   const stride=shared?clips.walk[1]:travel
+   // Shared walk plates use the same footfall distances at both cadences.
+   const shared=travel&&!dash&&revisions[form]
+   const marks=shared&&contacts
+   const stride=marks?marks.at(-1)*shared/512:shared?clips.walk[1]:travel
    const count=sequence[name]?.length||12
-   const gap=Math.min(.5,(Math.max(size*.64,el.querySelector('.bubble')?94:0)+10)/width)
+   const gap=clearance(size,width)
    const origin=position
    if(stride)dir=origin>.5?-1:origin<.5?1:-1
    const limit=.5+dir*(.5-gap)
@@ -222,7 +251,8 @@ const paintedActor=(()=>{
      // Advance most of the distance on a change of supporting leg.
      // Avoid moving a planted foot across the ground during the hold.
      const step=shared?Math.floor(frames)+frames%1*.14:frames
-     const progress=dash?boundProgress(frames,cycles):Math.min(step/count,cycles)
+     const progress=dash?boundProgress(frames,cycles):
+      marks?stepProgress(frames,marks,cycles):Math.min(step/count,cycles)
      position=origin+dir*progress*Math.min(1,available)*stride*size/width
      el.style.left=position*100+'%'
     }
