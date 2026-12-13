@@ -36,6 +36,8 @@ const paintedActor=(()=>{
  // Native 3 by 2 plates. Both speeds share six drawings. Other actions
  // stay with the original, costume-matched base poses.
  const revisions={
+  '7-5':1.11,
+  '11-5':1.05,
   '0-5':1.13,
   '5-5':1.04,
   '4-5':1.17,
