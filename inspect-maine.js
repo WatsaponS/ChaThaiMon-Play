@@ -134,7 +134,7 @@ function inspectFrames(i,r,key,ready){
   for(const [j,b] of Array.from(film.children).entries())b.setAttribute('aria-pressed',String(j===n))
  }
  function seek(n){
-  playing=false;status();schedule()
+  holdSelection();playing=false;status();schedule()
   const t=(n+total)%total
   elapsed=cast?cast.starts[t]:(t+.00001)*1000/clip.fps;draw(t)
  }
@@ -155,7 +155,7 @@ function inspectFrames(i,r,key,ready){
  q('seek').oninput=e=>seek(Number(e.target.value))
  q('backFrame').onclick=()=>seek(current-1)
  q('stepFrame').onclick=()=>seek(current+1)
- q('togglePlay').onclick=()=>{playing=!playing;last=0;status();schedule()}
+ q('togglePlay').onclick=()=>{playing=!playing;if(!playing)holdSelection();last=0;status();schedule()}
  q('lines').onchange=e=>pair.classList.toggle('guided',e.target.checked)
  q('onion').onchange=()=>draw(current,true)
  const keys=e=>{
