@@ -14,28 +14,34 @@ Object.assign(leafClips,{
  paw:[[10,120],[3,180],[12,390],[3,160],[10,95],[0,150]]
 })
 
-function homeCompanion(el){
+function homeCompanion(el,stats={}){
  const img=el.querySelector('.painted'),field=el.parentNode
  const egg=Number(img.dataset.rank)===0
+ // Read the current pet without changing timers, progression or affection.
+ const mood=egg?'egg':stats.sick?'sick':stats.energy<15?'tired':stats.food<15?'hungry':'well'
+ const resting=['sick','tired','hungry'].includes(mood)
+ const hints={sick:'ไม่สบาย ขอไปหาหมอหน่อย',tired:'ง่วงจัง ขอพักสักหน่อย',hungry:'หิวแล้ว มีอะไรให้กินไหม'}
+ const thanks={sick:'อยู่ด้วยกันก่อนนะ ♥',tired:'ลูบเบา ๆ สบายจัง ♥',hungry:'ขอกินด้วยนะ เมี้ยว ♥'}
+ el.dataset.mood=mood
  const painted=egg?null:paintedActor(el,img)
  const walker=painted
  if(painted){
   el.showOriginal=()=>painted.hide()
   painted.rest()
-  paintedActor.prepare(el,'walk')
+  if(!resting&&!matchMedia('(prefers-reduced-motion: reduce)').matches)paintedActor.prepare(el,'walk')
  }
  let walkNext=true
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const bubble=el.querySelector('.bubble'),original=bubble?.textContent
- const poses=['sniff','paw','stretch','paw']
- let timer,reset,anim,pointer=null,previous,travel=0,last=-Infinity,combo=0
- let phase=Number(img.dataset.breed)%poses.length,stopped=false
+ const prompt=resting?hints[mood]:original
+ let timer,reset,afterAction,anim,pointer=null,previous,travel=0,last=-Infinity,combo=0
+ let stopped=false
  const active=()=>!stopped&&el.isConnected
  img.draggable=false
  img.style.cssText+=';cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none;transform-origin:50% 95%'
  img.tabIndex=0
  img.setAttribute('role','button')
- img.setAttribute('aria-label',egg?'สัมผัสไข่':'ลูบแมว')
+ img.setAttribute('aria-label',egg?'สัมผัสไข่':resting?'ลูบแมว · '+prompt:'ลูบแมว')
  img.title=egg?'แตะไข่เบา ๆ':'แตะหรือลากเพื่อลูบ'
  function sway(angle,dx,dy,duration){
   anim?.cancel()
@@ -49,6 +55,11 @@ function homeCompanion(el){
  }
  function schedule(delay){
   clearTimeout(timer)
+  if(resting){
+   // Leave immediate action feedback visible briefly before a needs reminder.
+   if(bubble)timer=setTimeout(()=>{if(active()&&pointer===null)bubble.textContent=prompt},delay)
+   return
+  }
   timer=setTimeout(()=>{
    if(!active())return
    if(pointer===null&&!document.hidden&&!document.querySelector('dialog[open]')&&!reduced.matches){
@@ -58,12 +69,8 @@ function homeCompanion(el){
      return
     }
     walkNext=true
-    const pose=poses[phase++%poses.length]
     if(painted){schedule(350);return}
-    if(!egg)leafPose(el,pose)
     if(egg)sway(5,2,-2,940)
-    else if(pose==='paw')sway(-2,-5,-img.clientHeight*.052,1020)
-    else sway(2.3,4,2,pose==='stretch'?1600:1140)
    }
    schedule(egg?5200:2300+Math.random()*1800)
   },delay)
@@ -88,30 +95,32 @@ function homeCompanion(el){
  function petAt(x,y,direction){
   const now=performance.now()
   if(!active()||now-last<145)return
+  clearTimeout(afterAction)
+  field.classList.remove('night')
+  cancelAnimationFrame(img.pending)
   const fresh=now-last>1450
   combo=fresh?1:combo+1
-  if(painted&&combo===3)painted.play('happy',painted.rest)
+  if(painted&&!resting&&combo===3)painted.play('happy',painted.rest)
   else if(painted)painted.pet()
   walkNext=true
   last=now
   const rect=field.getBoundingClientRect()
   heart(x-rect.left,y-rect.top,0)
-  if(combo%4===3&&!reduced.matches){
+  if(!resting&&combo%4===3&&!reduced.matches){
    heart(x-rect.left,y-rect.top,-1);heart(x-rect.left,y-rect.top,1)
   }
   if(fresh||combo%5===3){
-   if(!painted&&!egg&&!reduced.matches)leafPose(el,fresh?'nod':'cuddle')
-   sound('purr',fresh?0:1)
+   sound('purr',resting||fresh?0:1)
   }
   if(!painted&&(fresh||combo%2===1))sway(direction*(egg?6:3),direction*5,egg?-4:3,650)
-  if(bubble)bubble.textContent=egg?'ก๊อก ก๊อก ♥':combo>=3?'ครืดดด… สบายจัง ♥':combo===2?'อีกนิดนะ เมี้ยว ♡':'เมี้ยว~ ♥'
+  if(bubble)bubble.textContent=resting?thanks[mood]:egg?'ก๊อก ก๊อก ♥':combo>=3?'ครืดดด… สบายจัง ♥':combo===2?'อีกนิดนะ เมี้ยว ♡':'เมี้ยว~ ♥'
   clearTimeout(reset)
   reset=setTimeout(()=>{
    if(!active())return
-   if(bubble)bubble.textContent=original
-   if(!painted&&!egg)leafPose(el,'idle')
+   if(bubble)bubble.textContent=prompt
   },1570)
-  schedule(4500)
+  if(!resting)schedule(4500)
+  else clearTimeout(timer)
  }
  img.onpointerdown=e=>{
   if(!active()||e.button!==0||pointer!==null)return
@@ -139,11 +148,28 @@ function homeCompanion(el){
    petAt(r.left+r.width*.5,r.top+r.height*.48,1)
   }
  }
+ // Online care renders after the state update. Return to rest even
+ // when wandering is suspended, without interrupting a later stroke.
+ el.reactToCare=pose=>{
+  if(!active()||!painted)return
+  clearTimeout(timer);clearTimeout(afterAction)
+  field.classList.toggle('night',pose==='sleep')
+  if(bubble)bubble.textContent=({sleep:'ฝันดีนะ…',bite:'ง่ำ ๆ',play:'ฝึกตะปบกัน!',rise:'ตื่นแล้ว เมี้ยว~'})[pose]||original
+  leafPose(el,pose)
+  afterAction=setTimeout(()=>{
+   if(!active())return
+   field.classList.remove('night')
+   if(bubble)bubble.textContent=prompt
+   painted.rest()
+   schedule(resting?0:2400)
+  },pose==='sleep'?1650:pose==='play'?720:550)
+ }
  el.stopCompanion=()=>{
   walker?.stop(true)
-  stopped=true;clearTimeout(timer);clearTimeout(reset);anim?.cancel()
+  stopped=true;clearTimeout(timer);clearTimeout(reset);clearTimeout(afterAction);anim?.cancel()
   cancelAnimationFrame(img.pending)
   img.style.cursor='default';img.tabIndex=-1;img.style.touchAction='auto'
+  delete el.dataset.mood
   if(bubble)bubble.textContent=original
  }
  schedule(egg?2600:1850)
