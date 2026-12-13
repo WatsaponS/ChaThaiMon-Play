@@ -36,6 +36,8 @@ const paintedActor=(()=>{
  // Native 3 by 2 plates. Both speeds share six drawings. Other actions
  // stay with the original, costume-matched base poses.
  const revisions={
+  '6-1':[0,1,2,3,4,5],
+  '7-4':[0,1,2,3,4,5],
   '12-1':[0,1,2,3,4,5],
   '12-2':[0,1,2,3,4,5],
   '13-3':[0,1,2,3,4,5]
@@ -51,7 +53,10 @@ const paintedActor=(()=>{
  function sheet(i,r,name,f,before=false){
   const id=i+'-'+r,standard=!isChai(i,r),page=Math.floor(f/12)
   if(standard&&!before&&revisions[id]&&f<6){
-   return {file:'lineage/'+id,cols:3,rows:2,cell:f,scale:1,offset:0}
+   // One camera per form, measured at eye and shoulder against the
+   // standing artwork. Neither tail nor cape determines the zoom.
+   const scale={'6-1':.95,'7-4':1.13,'12-1':.95,'13-3':1.065}[id]||1
+   return {file:'lineage/'+id,cols:3,rows:2,cell:f,scale,offset:0}
   }
   const fitKey=standard?id:order[name]?name+(page?'B':'A'):name
   const [scale,offset]=celRegistration[fitKey][standard?f:f%12]
