@@ -37,6 +37,8 @@ const paintedActor=(()=>{
  // stay with the original, costume-matched base poses.
  const revisions={
   '6-1':[0,1,2,3,4,5],
+  '6-4':[0,1,2,3,4,5],
+  '6-5':[0,1,2,3,4,5],
   '7-4':[0,1,2,3,4,5],
   '12-1':[0,1,2,3,4,5],
   '12-2':[0,1,2,3,4,5],
@@ -55,7 +57,7 @@ const paintedActor=(()=>{
   if(standard&&!before&&revisions[id]&&f<6){
    // One camera per form, measured at eye and shoulder against the
    // standing artwork. Neither tail nor cape determines the zoom.
-   const scale={'6-1':.95,'7-4':1.13,'12-1':.95,'13-3':1.065}[id]||1
+   const scale={'6-1':.95,'6-4':1.055,'6-5':1.105,'7-4':1.13,'12-1':.95,'13-3':1.065}[id]||1
    return {file:'lineage/'+id,cols:3,rows:2,cell:f,scale,offset:0}
   }
   const fitKey=standard?id:order[name]?name+(page?'B':'A'):name
