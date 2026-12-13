@@ -106,7 +106,7 @@ const paintedActor=(()=>{
   layer.style.cssText='display:none;position:absolute;bottom:0;left:50%;translate:-50% 0;pointer-events:none;transform-origin:50% 95.703125%;background-size:400% 300%;background-repeat:no-repeat;filter:drop-shadow(0 3px 2px #34240c22)'
   el.append(layer)
   const inBattle=field.classList.contains('fight')
-  let token=0,raf,position=parseFloat(el.style.left)/100||.5,dir=inBattle&&!el.classList.contains('enemy')?1:-1,next='walk',active='',dead=false
+  let token=0,raf,idleTimer,position=parseFloat(el.style.left)/100||.5,dir=inBattle&&!el.classList.contains('enemy')?1:-1,next='walk',active='',dead=false
   const resize=()=>{
    const size=Math.min(img.clientWidth,img.clientHeight)
    layer.style.width=layer.style.height=size+'px'
@@ -119,7 +119,7 @@ const paintedActor=(()=>{
   const observer=new ResizeObserver(()=>{if(el.isConnected)resize();else destroy()})
   observer.observe(img)
   function hide(){
-   ++token;cancelAnimationFrame(raf);active=''
+   ++token;cancelAnimationFrame(raf);clearTimeout(idleTimer);active=''
    layer.style.display='none';img.style.opacity=''
   }
   function destroy(){
@@ -130,13 +130,16 @@ const paintedActor=(()=>{
   async function play(name,done,loop=false){
    if(dead)return
    const request=++token
-   cancelAnimationFrame(raf)
+   cancelAnimationFrame(raf);clearTimeout(idleTimer)
    active=name
    const pages=await assets(name,breed,rank)
    if(request!==token)return
    if(!el.isConnected){done?.();return}
    if(pages.some(p=>!p)){hide();if(!loop&&name!=='idle')done?.();return}
-   const [fps,stride]=clips[name],size=resize(),width=field.clientWidth
+   const [fps,travel]=clips[name],size=resize(),width=field.clientWidth
+   // The six-pose plates use the same footfall distances at both cadences.
+   const shared=travel&&revisions[breed+'-'+rank]
+   const stride=shared?clips.walk[1]:travel
    const count=sequence[name]?.length||12
    const gap=Math.min(.5,(Math.max(size*.64,el.querySelector('.bubble')?94:0)+10)/width)
    const origin=position
@@ -153,12 +156,14 @@ const paintedActor=(()=>{
    layer.style.scale=dir===1?'-1 1':'1'
    img.style.opacity='0';img.style.scale=dir===1?'-1 1':''
    layer.dataset.clip=name
-   let previous=-1,elapsed=0,last=performance.now()
+   let previous=-1,elapsed=0,last=performance.now(),idleWait=0
    function tick(now){
     if(request!==token)return
     if(!el.isConnected){destroy();done?.();return}
     const dt=Math.max(0,now-last);last=Math.max(now,last)
-    if(!document.hidden&&!document.querySelector('dialog[open]'))elapsed+=Math.min(dt,100)
+    const paused=document.hidden||document.querySelector('dialog[open]')
+    if(!paused)elapsed+=Math.min(dt,idleWait+100)
+    idleWait=0
     const frames=elapsed*fps/1000
     // Hold the relaxed pose between glances.
     const time=loop&&name==='idle'?Math.min(frames%34,11):frames
@@ -171,15 +176,32 @@ const paintedActor=(()=>{
      layer.dataset.frame=index;previous=f
     }
     if(stride&&!reduced.matches){
-     position=origin+dir*Math.min(frames/count,cycles)*Math.min(1,available)*stride*size/width
+     // Advance most of the distance on a change of supporting leg.
+     // Avoid moving a planted foot across the ground during the hold.
+     const step=shared?Math.floor(frames)+frames%1*.14:frames
+     position=origin+dir*Math.min(step/count,cycles)*Math.min(1,available)*stride*size/width
      el.style.left=position*100+'%'
     }
     if(stride&&(field.clientWidth!==width||reduced.matches)){
      resize();done?.();return
     }
     if(!loop&&frames>=count*cycles){done?.();return}
-    if(!reduced.matches)raf=requestAnimationFrame(tick)
-    else if(!loop)done?.()
+    if(reduced.matches){if(!loop)done?.();return}
+    if(loop&&name==='idle'){
+     // Skip repeated drawings and the long neutral hold. Never queue work
+     // past a change of actor, care action or removed garden.
+     const phase=frames%34
+     let next=Math.floor(phase)+1
+     while(next<34){
+      const n=Math.min(next,11)%count
+      if((sequence[name]?.[n]??n)!==f)break
+      next++
+     }
+     idleWait=paused?180:(next-phase)*1000/fps
+     idleTimer=setTimeout(()=>{
+      if(request===token)raf=requestAnimationFrame(tick)
+     },idleWait)
+    }else raf=requestAnimationFrame(tick)
    }
    tick(last)
   }
