@@ -33,7 +33,7 @@ const paintedActor=(()=>{
     happy:[12,16,16,13,17,17,17,17,13,16,16,12],run:roster.walk}
   return roster
  }
- // Native 3 by 2 plates. Both speeds share six drawings. Other actions
+ // Native 3 by 2 walk plates. Most forms share six drawings at two speeds. Other actions
  // stay with the original, costume-matched base poses.
  const revisions={
   '7-5':1.11,
@@ -45,16 +45,37 @@ const paintedActor=(()=>{
   '3-5':1.19,'6-1':.95,'6-4':1.055,'6-5':1.105,'7-4':1.13,
   '12-1':.95,'12-2':1,'13-3':1.065,'15-5':1.19
  }
+ const sprint=Array.from({length:16},(_,i)=>i)
+ const hasSprint=(i,r)=>i===4&&r===5
+ // Two setup poses, a repeatable twelve-frame bound, two recovery poses.
+ // Short travel while the foot is planted, continuous motion during flight.
+ const advance=[15,46,59,54,53,53,53,50,50,33,21,8]
+ const contact=[0]
+ for(const step of advance)contact.push(contact.at(-1)+step)
+ const flightShadow={6:.72,7:.45,8:.63,9:.86}
+ function boundPose(t,duration){
+  if(t<2)return Math.floor(t)
+  if(t>=duration-2)return Math.min(15,14+Math.floor(t-duration+2))
+  return 2+Math.floor(t-2)%12
+ }
+ function boundProgress(t,cycles){
+  const stride=Math.min(cycles*12,Math.max(0,t-2))
+  const repeat=Math.floor(stride/12),local=stride%12,n=Math.floor(local)
+  const flight=n>=4&&n<=7
+  return repeat+(contact[n]+advance[n]*(local-n)*(flight?1:.12))/contact[12]
+ }
  function tracks(i,r){
   const sequence=original(i,r),walk=roster.walk
   if(!revisions[i+'-'+r])return sequence
-  return {...sequence,walk,run:walk,
+  return {...sequence,walk,run:hasSprint(i,r)?sprint:walk,
    idle:[12,12,12,12,16,16,16,16,16,12,12,12],
    pet:[12,12,13,13,15,15,15,15,13,13,12,12],
    happy:[12,16,16,13,17,17,17,17,13,16,16,12]}
  }
  function sheet(i,r,name,f,before=false){
   const id=i+'-'+r,standard=!isChai(i,r),page=Math.floor(f/12)
+  if(!before&&name==='run'&&hasSprint(i,r))
+   return {file:'run/'+id,cols:4,rows:4,cell:f,scale:1.2,offset:0}
   if(standard&&!before&&revisions[id]&&f<6){
    // One camera per form, measured at eye and shoulder against the
    // standing artwork. Neither tail nor cape determines the zoom.
@@ -80,7 +101,8 @@ const paintedActor=(()=>{
    img.src=sheetURL(name)
    const ready=img.decode().then(()=>{
     const small=name.startsWith('lineage/')
-    if(img.naturalWidth!==(small?1536:2048)||img.naturalHeight!==(small?1024:1536))throw Error(name)
+    const height=name.startsWith('run/')?2048:small?1024:1536
+    if(img.naturalWidth!==(small?1536:2048)||img.naturalHeight!==height)throw Error(name)
     return img
    }).catch(()=>{sheets.delete(name);return null})
    if(sheets.size>=3)sheets.delete(sheets.keys().next().value)
@@ -91,6 +113,7 @@ const paintedActor=(()=>{
  function assets(name,i=0,r=3){
   if(isChai(i,r))return Promise.all((order[name]?[name+'A',name+'B']:[name]).map(load))
   if(maine.main(i,r))return maine.prepare(name)
+  if(name==='run'&&hasSprint(i,r))return Promise.all([load('run/'+i+'-'+r)])
   // Walk and attack live on different pages. Keep a compact array when
   // the entire clip uses one page. Mixed clips retain [motion, base].
   const frames=tracks(i,r)[name]
@@ -121,6 +144,7 @@ const paintedActor=(()=>{
   observer.observe(img)
   function hide(){
    ++token;cancelAnimationFrame(raf);clearTimeout(idleTimer);active=''
+   el.style.removeProperty('--paw-shadow')
    layer.style.display='none';img.style.opacity=''
   }
   function destroy(){
@@ -132,6 +156,7 @@ const paintedActor=(()=>{
    if(dead)return
    const request=++token
    cancelAnimationFrame(raf);clearTimeout(idleTimer)
+   el.style.removeProperty('--paw-shadow')
    active=name
    const pages=await assets(name,breed,rank)
    if(request!==token)return
@@ -139,7 +164,8 @@ const paintedActor=(()=>{
    if(pages.some(p=>!p)){hide();if(!loop&&name!=='idle')done?.();return}
    const [fps,travel]=clips[name],size=resize(),width=field.clientWidth
    // The six-pose plates use the same footfall distances at both cadences.
-   const shared=travel&&revisions[breed+'-'+rank]
+   const dash=name==='run'&&hasSprint(breed,rank)
+   const shared=travel&&!dash&&revisions[breed+'-'+rank]
    const stride=shared?clips.walk[1]:travel
    const count=sequence[name]?.length||12
    const gap=Math.min(.5,(Math.max(size*.64,el.querySelector('.bubble')?94:0)+10)/width)
@@ -148,6 +174,7 @@ const paintedActor=(()=>{
    const limit=.5+dir*(.5-gap)
    const available=Math.abs(limit-origin)*width/(stride*size)
    const cycles=stride?Math.max(1,Math.floor(available+.001)):1
+   const duration=dash?4+12*cycles:count*cycles
    if(stride&&(!size||reduced.matches)){
     if(name==='run'&&!reduced.matches)return play('walk',done)
     done?.();return
@@ -168,25 +195,30 @@ const paintedActor=(()=>{
     const frames=elapsed*fps/1000
     // Hold the relaxed pose between glances.
     const time=loop&&name==='idle'?Math.min(frames%34,11):frames
-    const index=reduced.matches?0:Math.floor(time)%count
+    const index=reduced.matches?0:dash?boundPose(time,duration):Math.floor(time)%count
     const f=sequence[name]?.[index]??index
     if(f!==previous){
      const page=Math.floor(f/12)
-     const src=previous<0||page!==Math.floor(previous/12)?pages[pages.length===1?0:page].src:null
+     const src=previous<0||pages.length>1&&page!==Math.floor(previous/12)?pages[pages.length===1?0:page].src:null
      showCel(layer,sheet(breed,rank,name,f),src)
+     if(dash){
+      if(flightShadow[index])el.style.setProperty('--paw-shadow',flightShadow[index])
+      else el.style.removeProperty('--paw-shadow')
+     }
      layer.dataset.frame=index;previous=f
     }
     if(stride&&!reduced.matches){
      // Advance most of the distance on a change of supporting leg.
      // Avoid moving a planted foot across the ground during the hold.
      const step=shared?Math.floor(frames)+frames%1*.14:frames
-     position=origin+dir*Math.min(step/count,cycles)*Math.min(1,available)*stride*size/width
+     const progress=dash?boundProgress(frames,cycles):Math.min(step/count,cycles)
+     position=origin+dir*progress*Math.min(1,available)*stride*size/width
      el.style.left=position*100+'%'
     }
     if(stride&&(field.clientWidth!==width||reduced.matches)){
      resize();done?.();return
     }
-    if(!loop&&frames>=count*cycles){done?.();return}
+    if(!loop&&frames>=duration){done?.();return}
     if(reduced.matches){if(!loop)done?.();return}
     if(loop&&name==='idle'){
      // Skip repeated drawings and the long neutral hold. Never queue work
@@ -218,6 +250,7 @@ const paintedActor=(()=>{
   return {start,stop:center=>center?destroy():hide(),rest,pet,play,hide,destroy}
  }
  actor.previous=key=>({frames:original(3,3)[key]||[12]})
+ actor.hasSprint=hasSprint
  actor.revised=(i,r)=>!!revisions[i+'-'+r]
  actor.sheetURL=sheetURL
  actor.showCel=showCel

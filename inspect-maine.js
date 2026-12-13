@@ -97,7 +97,7 @@ function inspectFrames(i,r,key,ready){
  master.onerror=()=>warn('โหลดต้นฉบับไม่ได้')
  if(cast)warn('ภาพต้นฉบับ 256 × 256 · แสดงตามเวลาของแต่ละท่า')
  if(!pilot&&!changed)warn('ท่านี้ใช้ภาพชุดเดิมทั้งสองช่อง')
- if(revised&&key==='run')warn('ใช้ภาพท่าเดินที่เร่งจังหวะ')
+ if(revised&&key==='run'&&!paintedActor.hasSprint(i,r))warn('ใช้ภาพท่าเดินที่เร่งจังหวะ')
  if(pilot&&(key==='run'||key==='walk'))warn('กำลังตรวจจังหวะก้าวและการวางเท้า')
  if(pilot&&key==='evolve')warn('แสดงช่วงก่อนเปลี่ยนร่าง')
  if(pilot&&key==='attack')warn('ตรวจจุดกระทบที่เฟรม 10')

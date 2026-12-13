@@ -39,7 +39,7 @@ article{border-radius:25px;overflow:hidden;border:1px solid #bc944f;background:#
 .motes i{position:absolute;height:5px;width:5px;border-radius:50%;background:white;box-shadow:0 0 6px 2px #ffef89;animation:drift 5s infinite ease-in-out}
 @keyframes drift{0%,100%{opacity:0}50%{opacity:.95}100%{translate:28px -82px}}
 .pet{position:absolute;bottom:9%;width:var(--pet-size);transform:translateX(-50%);text-align:center}
-.pet:before{content:"";position:absolute;bottom:0;width:75%;height:11%;left:12%;border-radius:50%;background:radial-gradient(ellipse,#243e34a8,transparent 69%)}
+.pet:before{opacity:var(--paw-shadow,1);content:"";position:absolute;bottom:0;width:75%;height:11%;left:12%;border-radius:50%;background:radial-gradient(ellipse,#243e34a8,transparent 69%)}
 .pet img{width:100%;display:block;position:relative;filter:drop-shadow(0 3px 2px #34240c22);animation:breathe 3.2s ease-in-out infinite}
 @keyframes breathe{50%{translate:0 -3px}}
 .egg img{animation:egg 3.5s ease-in-out infinite;transform-origin:50% 95%}
