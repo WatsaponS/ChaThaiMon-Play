@@ -1,4 +1,4 @@
-﻿// Identity-locked whole cels. Every pose, including the first frame on page
+// Identity-locked whole cels. Every pose, including the first frame on page
 // load, comes from the same manifest. No roster scales or canvas deformation.
 const maine=(()=>{
  const {clips}=maineData
@@ -69,7 +69,7 @@ const maine=(()=>{
     const loop=options.loop
     if(!loop&&time>=length){
      put(img,clip.frames.at(-1),length-1,key)
-     options.advance?.(1)
+     options.advance?.(length)
      finish();return
     }
     const t=loop&&key==='idle'?time%36:time
@@ -78,7 +78,7 @@ const maine=(()=>{
      put(img,clip.frames[f],f,key)
      frame=f
     }
-    options.advance?.(time/length)
+    options.advance?.(time)
     if(reduced.matches){if(!loop)finish();return}
     // No redraws are needed during the neutral hold.
     if(loop&&key==='idle'&&t>=length&&!document.hidden){
@@ -94,6 +94,26 @@ const maine=(()=>{
   }
   const ready=options.clip?Promise.all([...new Set(clip.frames)].map(load)):prepare(key)
   ready.then(list=>list.every(Boolean)?begin():finish())
+ }
+ // Travel is sampled with the cel. A planted paw should not glide for
+ // 80 ms while the same drawing stays on screen. Share large contact
+ // changes with adjacent drawings to avoid a single long step.
+ function footfalls(frames){
+  // Relative forward travel per take, estimated from supporting paw pads.
+  // Run launch, suspension and braking are not planted contacts.
+  const travel={stride:23,walk1:30,walk2:45,walk3:31,walk4:34,walk5:35,
+   walk6:23,walk7:29,walk8:46,walk9:29,walk10:29,walk11:33,
+   passing:24,run0:57,run1:52,run2:44,run3:60,support:63,run4:47,run5:55,
+   run6:60,run7:52,run8:65,run9:55,run10:46,run11:57}
+  const weights=frames.map(id=>travel[id])
+  let sum=0
+  const points=[0,...weights.map(w=>sum+=w)]
+  return t=>{
+   const n=Math.min(frames.length-1,Math.floor(t))
+   const floating=['run0','run6'].includes(frames[n])
+   const progress=floating?t-n:Math.min(1,(t-n)*.12)
+   return (points[n]+progress*weights[n])/sum
+  }
  }
  function actor(el,img){
   const field=el.parentNode
@@ -131,9 +151,10 @@ const maine=(()=>{
    const count=Math.round(steps*clip.frames.length/2)
    for(let i=0;i<count;i++)frames.push(clip.frames[(i+phase)%clip.frames.length])
    if(name==='run'){frames.unshift('passing');frames.push('passing')}
+   const distanceAt=footfalls(frames)
    perform(img,name,{clip:{...clip,frames},done,garden:true,
     onReady:()=>{img.style.scale=dir>0?'-1 1':''},
-    advance:u=>place(start+dir*u*distance/width)
+    advance:t=>place(start+dir*(t>=frames.length?1:distanceAt(t))*distance/width)
    })
   }
   function stop(center){
