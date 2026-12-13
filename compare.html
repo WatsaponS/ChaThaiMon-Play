@@ -37,16 +37,18 @@ select,.pager button,.buttons button{padding:6px 9px;font-size:14px}
 <header><strong><img src="art/crest.webp" alt="">ChaThai<span>Mon</span></strong><a id=tryGame>ลองในเกม ↗</a></header>
 <h1 id=title></h1>
 <div class=pick><select id=breed aria-label="สายพันธุ์"></select><select id=rank aria-label="ร่าง"></select></div>
+<div id=reviewNav></div>
 <div class=buttons id=views><button id=inspect type=button>ตรวจทีละเฟรม</button></div>
 <div id=pair></div>
 <div class=buttons id=moves></div>
 <div id=label></div>
-<div class=pager><button id=focusList aria-pressed=false></button><button id=prev>‹ ก่อนหน้า</button><b id=count></b><button id=next>ถัดไป ›</button><button id=auto aria-pressed=false>ดูต่ออัตโนมัติ</button><button id=solo>ขยายภาพใหม่</button></div>
+<div class=buttons><button id=focusList aria-pressed=false></button><button id=stepList aria-pressed=false></button></div>
+<div class=pager id=pager><button id=prev>‹ ก่อนหน้า</button><b id=count></b><button id=next>ถัดไป ›</button><button id=auto aria-pressed=false>ดูต่ออัตโนมัติ</button><button id=solo>ขยายภาพใหม่</button></div>
 <div id=strip></div>
 <small>แตะภาพเพื่อลูบ · ใช้ลูกศรซ้ายขวาเพื่อเปลี่ยนร่าง · ภาพเดิมใช้ท่าที่ใกล้เคียงที่สุด</small>
 <p><a href="index.html">กลับเกมหลัก</a></p>
 </main>
-<script src="inspect-maine.js?v=9"></script><script src="roster-data.js"></script><script src="paint/maine/clips.js"></script><script src="maine.js?v=3"></script><script src="leaf.js?v=10"></script><script src="garden-walk.js"></script><script src="registration.js?v=1"></script><script src="painted.js?v=25"></script>
+<script src="inspect-maine.js?v=10"></script><script src="roster-data.js"></script><script src="paint/maine/clips.js"></script><script src="maine.js?v=3"></script><script src="leaf.js?v=10"></script><script src="garden-walk.js"></script><script src="registration.js?v=1"></script><script src="painted.js?v=25"></script>
 <script>
 const by=id=>document.getElementById(id)
 const options={walk:'เดิน',run:'วิ่ง',idle:'ยืนนิ่ง',pet:'ลูบหัว',happy:'ดีใจ',attack:'โจมตี',special:'ท่าพิเศษ',evolve:'วิวัฒนาการ'}
@@ -70,27 +72,37 @@ const paintedForms=allForms.filter(n=>{
  const breed=Math.floor(n/5),rank=n%5+1
  return maine.main(breed,rank)||paintedActor.revised(breed,rank)
 })
-let focused=params.get('focus')==='1'
+const stepForms=paintedForms.filter(n=>paintedActor.describe(Math.floor(n/5),n%5+1,'walk').unique>=12)
+const groups={'1':paintedForms,steps:stepForms}
+let focusKey=Object.hasOwn(groups,params.get('focus'))?params.get('focus'):''
+const visibleForms=()=>groups[focusKey]||allForms
 const formIndex=()=>5*i+r-1
 function selectForm(n){
  i=Math.floor(n/5);r=n%5+1;show()
 }
-if(focused&&!paintedForms.includes(formIndex())){
- i=Math.floor(paintedForms[0]/5);r=paintedForms[0]%5+1
+if(!visibleForms().includes(formIndex())){
+ const first=visibleForms()[0]
+ i=Math.floor(first/5);r=first%5+1
 }
-by('focusList').textContent='เฉพาะ '+paintedForms.length+' ร่างที่ปรับท่าเดิน'
-by('focusList').onclick=()=>{
- focused=!focused
- if(focused&&!paintedForms.includes(formIndex()))selectForm(paintedForms[0])
- else show()
+by('focusList').textContent='ปรับท่าเดินแล้ว · '+paintedForms.length+' ร่าง'
+by('stepList').textContent='เดิน 12 เฟรมขึ้นไป · '+stepForms.length+' ร่าง'
+function filterForms(key){
+ focusKey=focusKey===key?'':key
+ const list=visibleForms()
+ selectForm(list.includes(formIndex())?formIndex():list[0])
 }
+by('focusList').onclick=()=>filterForms('1')
+by('stepList').onclick=()=>filterForms('steps')
 const portraits=[]
-let showingShort=false
+let displayedGroup=''
 function updateStrip(){
  const strip=by('strip')
- if(showingShort!==focused){
-  strip.classList.toggle('short',focused)
-  strip.replaceChildren(...(focused?paintedForms.map(n=>{
+ const list=visibleForms()
+ if(displayedGroup!==focusKey){
+  if(focusKey==='steps')by('reviewNav').append(by('pager'))
+  else strip.before(by('pager'))
+  strip.classList.toggle('short',!!focusKey)
+  strip.replaceChildren(...(focusKey?list.map(n=>{
    const breed=Math.floor(n/5),rank=n%5+1
    const b=document.createElement('button'),img=new Image()
    img.src=castPath(breed,rank,0);img.alt=''
@@ -99,13 +111,13 @@ function updateStrip(){
    b.onclick=()=>{holdSelection();selectForm(n)}
    return b
   }):portraits))
-  showingShort=focused
+  displayedGroup=focusKey
  }
  for(const [n,b] of Array.from(strip.children).entries()){
-  b.setAttribute('aria-pressed',String(focused?paintedForms[n]===formIndex():i===n))
+  b.setAttribute('aria-pressed',String(focusKey?list[n]===formIndex():i===n))
  }
 }
-let generation=0,dispose=()=>{},automatic=false,timeout
+let generation=0,dispose=()=>{},automatic=false,timeout,waitingForCycle
 for(const [n,c] of cats.entries()){
  by('breed').add(new Option(c[0]+' · '+c[1],n))
  const b=document.createElement('button')
@@ -121,7 +133,7 @@ for(const [move,label] of Object.entries(options)){
 by('breed').onchange=e=>{i=+e.target.value;show()}
 by('rank').onchange=e=>{r=+e.target.value;show()}
 function step(n){
- const list=focused?paintedForms:allForms
+ const list=visibleForms()
  selectForm(list[(list.indexOf(formIndex())+n+list.length)%list.length])
 }
 by('next').onclick=()=>step(1)
@@ -136,7 +148,16 @@ function holdSelection(){
 }
 function queue(){
  clearTimeout(timeout)
- if(automatic)timeout=setTimeout(()=>document.hidden?queue():step(1),5500)
+ if(!automatic)return
+ function advance(){
+  if(!automatic)return
+  if(document.hidden||waitingForCycle?.()){
+   timeout=setTimeout(advance,document.hidden?500:100)
+   return
+  }
+  step(1)
+ }
+ timeout=setTimeout(advance,5500)
 }
 by('solo').onclick=()=>{
  const single=by('pair').classList.toggle('single')
@@ -151,15 +172,16 @@ document.onkeydown=e=>{
 }
 async function show(){
  const id=++generation
- dispose();clearTimeout(timeout)
+ dispose();clearTimeout(timeout);waitingForCycle=null
  const proof=maine.main(i,r)
  const timed=Object.hasOwn(extra,key)
  by('title').textContent=cats[i][0]+' · '+forms[i][r]
  by('breed').value=i;by('rank').value=r
  by('tryGame').href='index.html?watercolor&chai&breed='+i+'&rank='+r
- if(!paintedForms.includes(formIndex()))focused=false
- by('focusList').setAttribute('aria-pressed',String(focused))
- const list=focused?paintedForms:allForms
+ if(!visibleForms().includes(formIndex()))focusKey=''
+ by('focusList').setAttribute('aria-pressed',String(focusKey==='1'))
+ by('stepList').setAttribute('aria-pressed',String(focusKey==='steps'))
+ const list=visibleForms()
  by('count').textContent=(list.indexOf(formIndex())+1)+' / '+list.length
  updateStrip()
  for(const b of by('moves').children)b.setAttribute('aria-pressed',String(b.dataset.key===key))
@@ -170,12 +192,16 @@ async function show(){
  const selection={breed:i,rank:r,move:key}
  if(inspection!==undefined)selection.inspect=Number(inspection)
  try{localStorage.setItem('chaiGalleryV1',JSON.stringify(selection))}catch{}
- if(focused)selection.focus=1
+ if(focusKey)selection.focus=focusKey
  if(transitions)selection.transitions=1
  try{history.replaceState(null,'','?'+new URLSearchParams(selection))}catch{}
  if(proof||timed||inspect&&!(key==='evolve'&&r===5)){
   by('label').textContent='กำลังโหลดภาพ…'
-  dispose=inspectFrames(i,r,key,()=>{if(generation===id)queue()})
+  dispose=inspectFrames(i,r,key,pending=>{
+   if(generation!==id)return
+   waitingForCycle=pending
+   queue()
+  })
   return
  }
  const pair=by('pair')
@@ -213,5 +239,6 @@ async function show(){
  if(generation===id)queue()
 }
 by('pair').onclick=()=>{key='pet';show()}
+if(params.get('auto')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)by('auto').click()
 show()
 </script></html>

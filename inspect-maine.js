@@ -284,7 +284,9 @@ function inspectFrames(i,r,key,ready){
    label.textContent=cast?action.frames.length+' จังหวะ · '+cast.duration+' ms · กด , หรือ . เพื่อเลื่อนทีละภาพ':action.frames.length+' เฟรม · '+clip.fps+' FPS · กด , หรือ . เพื่อเลื่อนทีละเฟรม'
    loaded=true;schedule()
   }else label.textContent='โหลดภาพไม่ครบ'
-  ready()
+  // Include the neutral poses and use actual playback time at slow speeds.
+  const duration=bookends?starts[total-1]+500:cast?cast.duration+500:(total+hold)*1000/clip.fps
+  ready(()=>loaded&&playing&&elapsed<duration)
  })
  return ()=>{active=false;cancelAnimationFrame(raf);panel.remove();delete pair.dataset.matte;pair.style.removeProperty('--zoom');document.removeEventListener('keydown',keys);pair.classList.remove('inspection','guided','zoomed');pair.style.removeProperty('--detail-center')}
 }
