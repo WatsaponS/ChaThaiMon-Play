@@ -1,0 +1,28 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>ชาไทย · ChaThaiMon Studio</title>
+<style>
+@font-face{font-family:thai;src:url(art/thai.woff2);unicode-range:U+0E00-0E7F}
+*{box-sizing:border-box}body{margin:0;color:#352e31;background:#faf7f2;font:16px thai,Arial,sans-serif}
+header,section,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #dfd8ce;padding:15px 4vw;background:#fffcf8}
+strong{font:bold 22px Georgia;letter-spacing:1px}small{color:#886353;font:600 11px Arial;letter-spacing:2.5px}
+main{display:grid;grid-template-columns:minmax(260px,25%) 1fr;min-height:calc(100dvh - 76px)}
+aside{padding:4vh 3vw;border-right:1px solid #dfd8ce;display:flex;flex-direction:column;justify-content:center}
+h1{font-size:40px;margin:0}p{line-height:1.6;margin:7px 0;color:#725e57}img{display:block;width:100%;max-width:320px;margin:auto}
+figure{margin:18px 0;text-align:center}figcaption{font-size:14px;color:#70615b}
+button{font:inherit;padding:8px 15px;color:inherit;border:1px solid #d4ccc4;border-radius:25px;cursor:pointer;background:#fffaf6ce}
+button:hover{border-color:#99432c}button[aria-pressed=true]{background:#472f32;color:#fff3d6;border-color:#472f32}
+article{display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse at 48% 42%,#fffefa,#ede9e4 67%,#d2ccc5)}
+section,footer{justify-content:center;padding:14px;z-index:1}
+#stage{position:relative;min-height:380px}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#notice{position:absolute;top:50%;width:100%;text-align:center;pointer-events:none}
+label{display:flex;gap:8px;align-items:center}input{accent-color:#a34e31;width:100px}
+footer{font-size:14px}hr{width:100%;border:0;border-top:1px solid #ded5ca;margin:16px 0}
+@media(max-width:840px){main{display:flex;flex-direction:column}aside{padding:12px;display:grid;grid-template-columns:1fr 140px;gap:6px}aside p,hr{display:none}figure{grid-row:1/3;grid-column:2;margin:0}img{width:116px}h1{font-size:26px}header{padding:9px 12px}header small{display:none}strong{font-size:16px}button{font-size:13px;padding:6px 10px}section,footer{gap:5px;padding:8px}#stage{min-height:46dvh}article{flex:1}input{width:75px}}
+</style>
+<header><strong>ChaThaiMon <small>　/　STUDIO</small></strong><div class=row><button id=old>รุ่นเดิม</button><button id=new aria-pressed=true>รุ่นออกแบบใหม่</button></div></header>
+<main><aside><div><small>01　/　FIRE</small><h1>ชาไทย</h1><p>แมวลายเงินผู้พิทักษ์เปลวไฟคู่</p></div>
+<figure><img src="Azure/cast/0-3-0.webp" alt="ชาไทยในเกมต้นฉบับ"><figcaption>ภาพต้นฉบับ 2D</figcaption></figure>
+<div><hr><small>LIGHTING</small><div class=row><label>แสง <input id=light type=range min=50 max=155 value=100></label><label>ทิศ <input id=angle type=range min=-130 max=130 value=-38></label></div></div></aside>
+<article><section><button data-view="front">หน้า</button><button data-view="three">สามส่วนสี่</button><button data-view="side">ข้าง</button><button data-view="back">หลัง</button><button data-view="face">ใบหน้า</button><button data-view="game">ระยะเกม</button></section>
+<div id=stage><div id=notice>กำลังโหลดโมเดล…</div></div>
+<footer><button id=idle aria-pressed=false>ท่าพัก</button><button id=spin aria-pressed=false>หมุน 360°</button><label>ซูม <input type=range id=zoom min=50 max=300 value=100></label><button id=reset>รีเซ็ต</button></footer></article></main>
+<script src=hero/studio.js></script></html>
