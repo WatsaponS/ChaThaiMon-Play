@@ -1,0 +1,14 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ChaThaiMon • บันทึกงานภาพ</title><style>
+body{margin:4vw auto;background:#091b24;color:#ffedc5;font:16px/1.6 system-ui;width:min(94%,1380px)}header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}h1{margin-right:auto}a{color:#72efce}article{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0}img{width:100%;display:block;border-radius:12px}section{display:flex;align-items:center;gap:2em;border-top:1px solid #456f75;margin-top:32px}section img{width:160px}h3{color:#acf1de}small{color:#a3c4c9}@media(max-width:640px){article{grid-template-columns:1fr}section img{width:112px}}</style>
+<header><h1>ChaThaiMon · ลานพฤกษา</h1><a href="battle-3d-demo.html">ประลอง</a><a href="battle-3d-demo.html?viewer">ดูท่าทาง</a><a href="battle-3d-demo.html?low">ทดลองรุ่นเบา</a></header>
+<small>ภาพจาก Chrome บนจอจำลอง 960 × 540 พิกเซล • แตะภาพเพื่อเปิดขนาดเต็ม • มุมกล้องประลองปรับให้กว้างขึ้น ส่วนภาพแยกตัวใช้กล้องเดียวกันทั้งสองรุ่น</small>
+<main></main><script>
+const area=document.querySelector('main')
+function pair(title,a,b){area.insertAdjacentHTML('beforeend','<h3>'+title+'</h3><article>'+[a,b].map((src,i)=>'<figure><figcaption>'+(i?'รุ่นปรับปรุง':'รุ่นเดิม')+'</figcaption><a href="duel3/gallery/'+src+'"><img loading="lazy" alt="'+title+(i?' ใหม่':' เดิม')+'" src="duel3/gallery/'+src+'"></a></figure>').join('')+'</article>')}
+pair('สนามประลอง','before.png','after.png')
+pair('ดาวหางเพลิง','fire-old.png','fire-new.png')
+for(const [i,name] of ['ชาไทย','ใบเตย'].entries()){
+ area.insertAdjacentHTML('beforeend','<section><img alt="ภาพต้นฉบับ" src="Azure/cast/'+(i?3:0)+'-3-0.webp"><h2>'+name+' · ภาพต้นฉบับ 2D</h2></section>')
+ for(const [view,title] of Object.entries({portrait:'สามส่วนสี่',front:'ด้านหน้า',profile:'ด้านข้าง',rear:'ด้านหลัง'}))pair(name+' · '+title,'old'+i+view+'.jpg','new'+i+view+'.jpg')
+}
+</script></html>
