@@ -1,7 +1,43 @@
-<!doctype html><html lang="th"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ChaThaiMon • วงแหวนพฤกษา</title><link rel=stylesheet href="action.css?v=5">
+<!doctype html><html lang="th"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ChaThaiMon · ลานพฤกษา</title><link rel=stylesheet href="action.css?v=5"><link rel=icon href="data:,">
 <style>
-body{margin:0;background:#0d2331;color:#fff7de;overflow:hidden}canvas{position:absolute;inset:0;touch-action:none}header,footer,#msg,.stat{position:absolute;z-index:2}header,footer{left:0;width:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:14px;background:linear-gradient(#0d1e37de,transparent)}header{top:0}footer{bottom:0;background:linear-gradient(transparent,#06162cf2);padding-top:32px}button,select,a{font:600 15px Atlas;color:#ffeeca;background:#122843dc;border:1px solid #dbb875;border-radius:16px;padding:10px;box-shadow:none}footer button{min-width:14%;font-size:18px}#ult{background:linear-gradient(150deg,#fb9f37,#b92c33)}button:disabled{opacity:.55}.stat{transform:translate(-50%,-100%);text-align:center;background:#091b37db;padding:3px 10px;border-radius:12px;width:150px;pointer-events:none;font-size:14px}.stat i{display:block;height:6px;border-radius:7px;margin:3px 0;background:#6cecca}#msg{top:16%;width:100%;pointer-events:none;text-align:center;font-size:22px;text-shadow:0 2px 4px #000,0 0 12px #000}#score{color:#173744}#music,#sound{flex:none}header a{white-space:nowrap}#skipSong{display:none}#debug{position:absolute;bottom:1px;left:4px;font-size:11px;z-index:5} @media(max-width:700px){header{flex-wrap:wrap;padding:6px;gap:4px}button,select,a,footer button{padding:8px;font-size:13px}footer{flex-wrap:wrap;padding:12px 4px 26px}.stat{width:114px;font-size:12px}#msg{top:20%}}[hidden]{display:none!important} header button{width:auto;min-width:42px;padding:0 10px;border-radius:16px;font-size:14px;white-space:nowrap}#sound{color:#fff;background:#d5ad69}@media(max-width:700px){header button{font-size:12px;padding:0 5px;height:34px;min-width:30px}}@media(max-height:480px){header,footer{padding:4px}footer button{font-size:13px;padding:6px}#msg{font-size:15px}.stat{font-size:11px;line-height:1.1}}@media(max-aspect-ratio:3/4){body:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 58%,#0a273386 72%,#06162c 100%)}}</style><link rel=icon href="data:,">
-<header><a href=index.html>เกม 2D</a><a href="?viewer">ท่าทาง</a><select id=quality aria-label="คุณภาพ"><option value=1>ต่ำ</option><option selected value=2>กลาง</option><option value=3>สูง</option></select><button id=orbit>หมุนกล้อง</button><button id=zoom>ระยะใกล้</button><button id=music>♫</button><button id=sound>🔊</button></header>
-<div id=msg>กำลังเปิดลานพฤกษา…</div><div class=stat></div><div class=stat></div>
-<footer><button id=attack>⚔ โจมตี</button><button id=guard>◈ ป้องกัน</button><button id=ult>☀ ดาวหางเพลิง</button><button id=pause>พัก</button><button id=speed>1×</button><button id=skip>ข้าม</button></footer><div id=debug></div>
-<script src=music.js?v=2></script><script src=sound.js?v=5></script><script src=duel3/app.js?v=silk1></script></html>
+body{margin:0;overflow:hidden;background:#0c2030;color:#fff1c8;--gold:#efcc82;--night:linear-gradient(#233950f7,#081827fa)}
+canvas{position:absolute;inset:0;touch-action:none}
+body:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#091528bb,transparent 25%,transparent 72%,#06172be0)}
+header,footer,#msg,.stat{position:absolute;z-index:2}
+button,a,select,summary{background:var(--night);color:inherit;font:600 14px Atlas;border:1px solid #c6a568;border-radius:10px;padding:6px 12px;box-shadow:0 3px 10px #06142757;white-space:nowrap;cursor:pointer}
+button:hover{filter:brightness(1.22)}[hidden],#skipSong{display:none!important}
+header{bottom:16px;left:2%;gap:5px;z-index:4}
+header button,summary{display:grid;place-items:center;padding:0;width:36px;height:36px;font-size:18px;line-height:1;border-radius:50%}
+#sound{font-size:0;background:#e3c180;color:#112842}
+aside,footer,nav{display:flex;gap:7px;align-items:center}
+aside{position:absolute;bottom:46px;background:#0d2338f5;padding:12px;border:1px solid var(--gold);border-radius:14px;flex-wrap:wrap;width:min(350px,95vw)}
+#debug{font:12px monospace;color:#abe4d7}
+nav button{background:var(--night);font:600 14px Atlas;justify-content:center}nav{position:absolute;right:2%;bottom:16px;z-index:3}
+footer{bottom:12px;left:50%;transform:translateX(-50%);gap:12px}
+footer button{position:relative;flex-direction:column;gap:1px;padding:0 6px 4px;min-width:88px;border-radius:36px 36px 10px 10px;box-shadow:inset 0 0 0 3px #112337,inset 0 0 0 4px #ad884c,0 4px 12px #0511297a}
+footer button:before{content:"";width:60px;height:59px;background:url(duel3/botanic.webp) 0 98%/300% 300%;filter:drop-shadow(0 2px 4px #ffa2296b)}
+#guard:before{background-position:50% 98%}#ult:before{background-position:100% 98%}
+#ult{background:linear-gradient(#961b29,#39172b);min-width:112px}
+#ult:enabled{box-shadow:0 0 18px #ffaf3a,inset 0 0 8px #f5b955}
+footer button:disabled{opacity:.88;filter:saturate(.5)}
+#ult span{position:absolute;top:10px;right:5px;display:grid;gap:4px}
+#ult b{width:10px;height:10px;transform:rotate(45deg);border:1px solid #eabb66;background:#230f1a}
+#ult b.on{background:#ffdf62;box-shadow:0 0 6px #ff9315}
+.stat{top:18px;width:min(32%,350px);background:linear-gradient(110deg,#081730f5,#1e4050eb);border:1px solid var(--gold);border-radius:32px 8px 8px 32px;padding:5px 14px 7px 72px;box-shadow:0 4px 16px #0d1b323d;font-size:17px}
+#mine{left:2%}#enemy{right:2%;border-radius:8px 32px 32px 8px;padding:5px 72px 7px 14px}
+.stat img{position:absolute;top:50%;left:-2px;transform:translateY(-50%) scaleX(-1);width:65px;height:65px;border-radius:50%;background:radial-gradient(#ffedac,#a95b25);border:2px solid var(--gold)}
+#enemy img{left:auto;right:-2px;transform:translateY(-50%);background:radial-gradient(#ceffce,#10645b)}
+.stat small{float:right;font-size:13px;line-height:25px;color:white}
+.stat em{clear:both;padding:0;display:block;background:#061525;border-radius:12px;overflow:hidden}
+.stat i{display:block;height:9px;background:linear-gradient(#afffe2,#20bf94)}#enemy i{background:linear-gradient(#ffdc94,#eb7052)}
+#msg{top:19px;left:50%;transform:translateX(-50%);max-width:29%;text-align:center;font-size:18px;color:#ffe6a6;text-shadow:0 2px 3px black;background:var(--night);border-block:1px solid var(--gold);padding:6px 22px;border-radius:5px;pointer-events:none}
+@media(max-width:800px),(max-height:510px){
+.stat{top:9px;font-size:13px;padding:4px 8px 5px 49px}#enemy{padding:4px 49px 5px 8px}.stat img{width:45px;height:45px}.stat small{font-size:11px;line-height:19px}.stat i{height:6px}
+#msg{top:10px;font-size:14px;padding:4px 9px}footer{bottom:5px;gap:6px}footer button{min-width:69px;font-size:12px}#ult{min-width:92px}footer button:before{width:42px;height:42px}header,nav{bottom:7px}nav button{font-size:12px;padding:6px}
+}
+@media(max-width:580px){.stat{width:46%}.stat small{float:none;display:block;line-height:13px}.stat img{width:48px;height:48px}.stat em{margin-top:3px}#msg{top:77px;max-width:82%}footer{bottom:65px}footer button:before{width:56px;height:56px}body:after{background:linear-gradient(transparent 58%,#0a273386 71%,#06162c)}}
+</style>
+<header><details id=tools><summary aria-label="เครื่องมือ">⚙</summary><aside><a href=index.html>เกม 2D</a><a href="?viewer">ท่าทาง</a><a href=battle-3d-gallery.html>เทียบภาพ</a><select id=quality aria-label="คุณภาพ"><option value=1>ต่ำ</option><option selected value=2>กลาง</option><option value=3>สูง</option></select><button id=orbit style="width:auto;padding:6px;border-radius:9px;font-size:14px">หมุนกล้อง</button><button id=zoom style="width:auto;padding:6px;border-radius:9px;font-size:14px">ระยะใกล้</button><div id=debug></div></aside></details><button id=music>♫</button><button id=sound>♪</button></header>
+<div id=msg>กำลังเปิดลานพฤกษา…</div><div class=stat id=mine></div><div class=stat id=enemy></div>
+<footer><button id=attack>โจมตี</button><button id=guard>ป้องกัน</button><button id=ult>ดาวหางเพลิง</button></footer><nav><button id=pause>พัก</button><button id=speed>1×</button><button id=skip>ข้าม</button></nav>
+<script src=music.js?v=2></script><script src=sound.js?v=5></script><script src=duel3/app.js?v=grove1></script></html>
